@@ -19,7 +19,7 @@ The Editor uses a cohesive dark-slate visual system (surface hierarchy `#14161A`
 - **Unified Toolbar**: Save and Undo/Redo on the left, `Play` / `Pause` / `Step` and runtime status in the center, and Scene Statistics, Layout Reset, and explicit `Apply` button (with live sync/dirty/failure badges) on the right.
 - **Three-Pane Docked Workspace**:
   - **Left Dock**: `Hierarchy` tree (clean display names without GUID noise, search/filter chips, duplicate-name navigation, selection history, right-click context menu, `Shift` range selection, double-click focus, and visibility/lock/isolation indicators).
-  - **Center Viewport**: Live embedded Vulkan child window with segmented `Move`/`Rotate`/`Scale` and `World`/`Local` controls, `Snap` toggle with its `▾` increment preset popover, `Focus`/`Box Select`/`Isolate` toggles, responsive compact `More` overflow, contextual status strip, Move planar handles (`XY`/`XZ`/`YZ`), and full edit-mode camera navigation.
+  - **Center Viewport**: Live embedded Vulkan child window with segmented `Move`/`Rotate`/`Scale` and `World`/`Local` controls, `Snap` toggle with its `▾` increment preset popover, `Focus`/`Box Select`/`Isolate` toggles, **Capture RenderDoc Frame** icon button beside `Scene camera`/`View`/`Surface` (with responsive compact `More` overflow), contextual status strip, Move planar handles (`XY`/`XZ`/`YZ`), and full edit-mode camera navigation.
   - **Right Dock**: Schema-driven `Inspector` (collapsible component cards, Transform/Material/Light/Camera properties, and the **Rendering & Post Processing** panel toggle — also reachable from `Scene → Rendering & Post Processing`), `Assets` browser, and `Saved Scenes` build/switch workbench.
 - **Bottom Status Bar**: Connection state, frame generation, selection count, and concise recovery/apply feedback.
 
@@ -63,6 +63,7 @@ Launch against the matching `atlantis_runtime.exe`:
 | `--runtime <path>` | Path to `atlantis_runtime.exe` (falls back to `ATLANTIS_RUNTIME` env var). |
 | `--scene <name>` | Startup scene from Runtime's whitelist (default `integrated_showcase_demo`, or `bistro`, etc.). |
 | `--render-path forward\|deferred` | Selects Forward (default) or Windows Deferred lighting on the Editor-owned Runtime. |
+| `--renderdoc` | Starts the Editor-owned Runtime with `ENABLE_VULKAN_RENDERDOC_CAPTURE=1` so RenderDoc is attached from frame 1 for instant one-click capture (default `false`, zero overhead). |
 | `--project-assets` | Enables Project Assets explorer & managed asset import/rebuild workflows. |
 | `--allow-scene-save-as` | Enables creating independent hand-authored scene copies (`Save As`) and new blank scenes. |
 | `--allow-prefab-registration` | Enables creating and updating static Prefabs from scene subtrees. |
@@ -72,7 +73,7 @@ Launch against the matching `atlantis_runtime.exe`:
 
 ---
 
-## 3. Viewport Navigation, Shortcuts, Hierarchy, Inspector, Gizmo Placement & Rendering Panel (Specs 0186–0190)
+## 3. Viewport Navigation, Shortcuts, Hierarchy, Inspector, Gizmo Placement, Rendering Panel & RenderDoc Capture (Specs 0186–0192)
 
 ### Edit-Mode Viewport Camera Navigation (Spec 0186)
 
@@ -145,6 +146,15 @@ Open via **`Scene → Rendering & Post Processing`** (automatically switches the
   - **Color Grading (3D LUT)**: Resolved asset name / `None`, `.cube`-filtered catalog **`Choose…`** popover, **`Clear`** button (`PropertyValue.Absent`), and LUT Strength.
 - **Revision-Guarded Safety (Specs 0144, 0190)**: Every toggle, color pick, LUT selection/clear, and planar reflection edit commits through host document-revision guards in a single Undo/Redo step + Apply. Uncommitted numeric text drafts block conflicting switches cleanly, active-camera switches retire drafts to copy/discard without silent overwrites, and imported/legacy scenes degrade cleanly to read-only.
 
+### One-Click RenderDoc GPU Frame Capture & Auto-Open (Spec 0192)
+
+Trigger a clean single-frame Vulkan RenderDoc `.rdc` capture from the **Capture RenderDoc Frame** icon button in the viewport top-right command bar (right beside `Scene camera` and `View`, collapsing into `More` at compact width `< 660 px`) or via **`View → Capture RenderDoc Frame`**:
+
+- **Zero Overhead by Default (On-Demand Attachment)**: Normal Editor sessions launch without RenderDoc's Vulkan layer. Pass **`--renderdoc`** to attach from frame 1, or click the button in an ordinary session to open an **Enable RenderDoc & Capture** confirmation dialog.
+- **Seamless Runtime Restart & Camera Preservation**: Confirming guards any unsaved hand-authored edits through the existing Save/Discard/Cancel leave flow, restarts the child `atlantis_runtime.exe` inside the same Editor window with `ENABLE_VULKAN_RENDERDOC_CAPTURE=1`, preserves your exact current viewport camera pose, automatically captures one frame, and keeps RenderDoc attached so every subsequent click captures instantaneously with zero restart.
+- **Clean Scene Capture & Auto-Open**: RenderDoc's in-viewport HUD overlay is suppressed (`MaskOverlayBits(0, 0)`), Editor gizmo/selection overlays are temporarily suppressed for the captured frame (`withOverlay = false`), captures work whether Runtime frames are running or paused (Forward & Deferred), and the resulting `.rdc` (saved under `%TEMP%\atlantis_editor\renderdoc\`) opens automatically in a detached **`qrenderdoc.exe`** window.
+- **Deterministic Windows Discovery**: Resolves RenderDoc via `ATLANTIS_RENDERDOC_UI` / `RENDERDOC_UI` env overrides → `HKLM\SOFTWARE\Khronos\Vulkan\ImplicitLayers` (`renderdoc.json` sibling `qrenderdoc.exe`) → `C:\Program Files\RenderDoc\qrenderdoc.exe` → `PATH`. External `--attach` sessions and hosts without RenderDoc installed surface clear actionable notices without restarting.
+
 ---
 
 ## 4. Core Authoring Features
@@ -173,6 +183,7 @@ Open via **`Scene → Rendering & Post Processing`** (automatically switches the
 - **Scene Rendering & Post-Processing Panel** (Specs 0144, 0190): Unified panel (`Scene → Rendering & Post Processing`) covering launch Render Path badge, Scene Environment shortcut, single-pane Planar Reflection locator/toggle, one-click SSAO/SSGI/TAA/DoF/Shadow Grading switches with live status pills, Exposure, Height Fog with inline RGB picker, HDR Bloom, and `.cube` 3D Look LUT selection/clear.
 - **Render Look Presets & Side-by-Side Comparison** (Specs 0145–0146): Compare two complete render looks at a fixed camera without applying edits.
 - **Material & Shadow Diagnostics** (Specs 0148–0153): Inspect isolated base color, directional shadow toggle, world normals & roughness, foreground glass Blend alpha, and metallic/environment specular channels directly from viewport pixels.
+- **One-Click RenderDoc Frame Capture** (Spec 0192 / ADR 0233): Capture clean scene frames to `.rdc` (on demand or with `--renderdoc`) and auto-open in `qrenderdoc.exe` via the shared `control.captureRenderDoc` protocol.
 
 ### First-Person Playtest (Specs 0162–0163)
 

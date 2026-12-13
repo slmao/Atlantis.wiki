@@ -116,6 +116,7 @@ Pass `--diagnostics=json` to stream structured error and runtime diagnostic obje
 |---|---|
 | `runtime pause` / `runtime resume` | Pause or resume command application and pending scene reloads. |
 | `runtime step [--frames <n>] [--capture [<path>] [--with-overlay]]` | Step `n` frames (default 1) and optionally write an offscreen PNG capture. |
+| `runtime capture-renderdoc [--output <prefix>] [--title <text>] [--with-overlay]` | Capture one Vulkan frame to `.rdc` when Runtime was launched with RenderDoc attached (`ENABLE_VULKAN_RENDERDOC_CAPTURE=1`); suppresses Viewport overlays by default (`--with-overlay` includes them). |
 | `runtime camera set --matrix <16 floats> --fov <rad> --near <n> --far <f>` / `clear` | Override or clear this client's viewport camera. |
 | `runtime camera navigation [GUID ...]` | Read active scene camera + world bounds of target entities. |
 | `runtime raycast --origin <x y z> --direction <x y z>` | Raycast against pick geometry and return nearest mesh hit. |

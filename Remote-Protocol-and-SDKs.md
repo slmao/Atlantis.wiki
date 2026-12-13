@@ -32,7 +32,7 @@ When started with `--parent-window <HWND>`, the session file is written once the
   - Request: `{"id":<id>,"method":"<name>","params":{...}}`
   - Response: `{"id":<id>,"result":<value>}` (in-band boundary results use `{"ok":<val>}` or `{"err":"<ErrorName>"}`)
   - Protocol Error: `{"id":<id>,"error":{"code":"<Code>","message":"<text>"}}` (`BadRequest`, `WrongProtocol`, `BadToken`, `HelloRequired`, `NoControl`, `NoAuthoring`, `NoAssets`)
-- **Frame-Boundary Polling**: The server polls after every frame, answers non-blocking queries immediately, and parks `control.step` until the requested frames complete. Pipelined requests are matched by `id`.
+- **Frame-Boundary Polling**: The server polls after every frame, answers non-blocking queries immediately, and parks `control.step` and `control.captureRenderDoc` until their target frame(s) complete. Pipelined requests are matched by `id`.
 - **Byte-Identical Conformance**: Both the C++ codec (`src/remote/`) and the C# codec (`src/csharp/Atlantis.Gameplay/Remote/`) are verified against generated golden vectors in [`tests/csharp/conformance/codec_vectors.jsonl`](https://github.com/slmao/Atlantis/blob/main/tests/csharp/conformance/codec_vectors.jsonl).
 
 ### RPC Method Families
@@ -40,7 +40,7 @@ When started with `--parent-window <HWND>`, the session file is written once the
 | Prefix | Backing Interface | Highlights |
 |---|---|---|
 | `connection.*` | `RuntimeConnection` | `schema`, `findEntity`, `listEntities`, `listComponents`, `getProperty`, `submit`, `submitTransaction`, `subscribe`, `unsubscribe`, `drainEvents`, `drainFailures` |
-| `control.*` | `RuntimeControl` | `status`, `pause`, `resume`, `step` (with optional PNG capture + `withOverlay`), `diagnostics`, `setViewportCamera`, `viewportNavigation`, `setViewportOverlay`, `raycast`, `pickAlignmentFaces`, `viewportVisibility` / `setViewportVisibility`, `pickViewport` / `pickViewportRectangle`, `playtestView`, material/shadow/glass/normal-roughness/metal-environment/render-look diagnostics |
+| `control.*` | `RuntimeControl` | `status` (including optional `renderDocAttached`), `pause`, `resume`, `step` (with optional PNG capture + `withOverlay`), `captureRenderDoc` (frame-parked `.rdc` capture, Spec 0192), `diagnostics`, `setViewportCamera`, `viewportNavigation`, `setViewportOverlay`, `raycast`, `pickAlignmentFaces`, `viewportVisibility` / `setViewportVisibility`, `pickViewport` / `pickViewportRectangle`, `playtestView`, material/shadow/glass/normal-roughness/metal-environment/render-look diagnostics |
 | `authoring.*` | `AuthoringConnection` | `open`, `document`, `documentState`, `schema`, `listNodes`, `listComponents`, `getProperty`, `activeCamera`, `submit`, `submitTransaction`, `subscribe`, `unsubscribe`, `drainEvents`, `drainFailures`, `apply`, `applyTracked`, `applyStatus`, `save`, `saveIfCurrent`, `reopenIfCurrent`, `saveAs`, `createScene`, `createPrefab`, `updatePrefab`, `syncPrefab`, `replayPrefab`, `recoveryStatus`, `restoreRecovery`, `discardRecovery` |
 | `assets.*` | `AssetConnection` | `list`, `get`, `contentMetrics`, `staticGroup`, `prefab`, `prefabRevision`, `scanProject`, `projectScanStatus`, `previewMesh`, `previewMeshMaterial`, `materialRead*`/`Save*`/`Status`/`PreviewDraft*`, `import`/`*Import`/`*Status`, `rebuild`/`rebuildStatus`, `renameTexture`/`moveTexture`/`*TextureRemoval`, `staticGroupReimportReview`/`commitStaticGroupReimport` |
 
@@ -108,7 +108,7 @@ Run the bundled C++ demo against a listening Runtime:
 - **100% Pure Managed Code**: **Zero NuGet dependencies** (`NuGet.config` clears all sources), zero P/Invoke, zero `unsafe` blocks (enforced by `tests/csharp/check_csharp_rules.cmake`).
 - **Full Surface on `RemoteSession`**:
   - `new GameplayWorld(session)` — Reflective & typed Runtime World queries, transactions, subscriptions, failure logs (`Generated/World.g.cs` generated via `atlantis_sdk_codegen --lang csharp`).
-  - `session.Control` (`RemoteControl`) — Pause, resume, step + capture, viewport camera, raycast, alignment faces, overlays, visibility, playtest, diagnostics.
+  - `session.Control` (`RemoteControl`) — Pause, resume, step + capture, RenderDoc `.rdc` frame capture (`CaptureRenderDoc`), viewport camera, raycast, alignment faces, overlays, visibility, playtest, diagnostics.
   - `session.Authoring` (`AuthoringSession`) — Reflective access to `authoring.*` (open, nodes, properties, transactions, tracked apply, guarded save, Prefabs, recovery).
   - `session.Assets` (`AssetSession`) — Read-only cooked catalog queries, previews, static groups, Prefabs, and managed asset jobs.
 
