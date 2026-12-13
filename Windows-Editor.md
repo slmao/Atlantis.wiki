@@ -72,7 +72,7 @@ Launch against the matching `atlantis_runtime.exe`:
 
 ---
 
-## 3. Viewport Navigation, Shortcuts & Hierarchy Workflow (Specs 0186–0187)
+## 3. Viewport Navigation, Shortcuts, Hierarchy & Inspector Ergonomics (Specs 0186–0188)
 
 ### Edit-Mode Viewport Camera Navigation (Spec 0186)
 
@@ -87,7 +87,7 @@ All edit-mode camera motions use the conformance-tested `EditorCamera` model and
 | **Right-hold + `W`/`A`/`S`/`D` & `Q`/`E`** | Fly forward/left/back/right and world down/up (hold **`Shift`** to fly faster) |
 | **Right-hold + Mouse wheel** | Scale fly speed with live `Fly speed · ... u/s` feedback |
 | **`F`** or **Double-click Hierarchy row** | Focus / frame the current selection in the viewport |
-| **`Esc`** | Cancel an active navigation, marquee, surface-alignment, or group-gizmo gesture |
+| **`Esc`** | Cancel an active navigation, marquee, surface-alignment, group-gizmo, or Inspector axis-scrub gesture |
 
 ### Unified Scene-Editing Shortcuts (Spec 0186)
 
@@ -105,7 +105,7 @@ Shortcuts work identically whether keyboard focus sits in Avalonia workspace pan
 | `F2` | **Rename** (focuses Inspector name field on single selection, or opens **Batch Rename** on multi-selection) |
 | `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` | **Undo** / **Redo** |
 | `Ctrl+Shift+R` | **Reopen** scene |
-| `Esc` | Cancel active viewport gesture |
+| `Esc` | Cancel active viewport or axis-scrub gesture |
 
 ### Multi-Selection & Hierarchy Context Menu (Specs 0186–0187)
 
@@ -113,6 +113,12 @@ Shortcuts work identically whether keyboard focus sits in Avalonia workspace pan
 - **`Shift` Range Selection in Hierarchy** (Spec 0187): Use **`Shift+Click`** to select a contiguous range of currently displayed Hierarchy rows from the active anchor, **`Ctrl+Shift+Click`** to union a range into an existing multi-selection, and **`Shift+↑`/`↓`** to extend or contract from the keyboard. Respects active Hierarchy filters and enforces the 64-node cap cleanly without partial truncation.
 - **Double-Click to Focus** (Spec 0187): Plain left double-click on any Hierarchy row selects and frames it in the viewport without triggering a reparent drag.
 - **Right-Click Context Menu** (Spec 0187): Right-clicking an unselected Hierarchy row selects it and opens the native context menu; right-clicking an already-selected multi-selection preserves all selected nodes. Exposes **Focus selection**, **Rename / Batch Rename**, **Duplicate**, **Delete** (single or multi-subtree in one Undo step), **Create Empty Child**, **Move to Root / Up / Down**, **Pick Up / Move Here**, and **Hide / Lock / Isolate / Restore** visibility controls. Right-clicking empty Hierarchy space opens the root creation menu.
+
+### Inspector Transform Actions, Axis Drag-Scrubbing & Color Picker (Spec 0188)
+
+- **Transform `⋯` Action Menu**: Open the `⋯` menu on the Inspector's **Transform** card header for **Reset Transform** (resets Position, Rotation, and Scale to identity in one atomic Undo/Redo step), individual **Reset Position / Rotation / Scale**, and window-scoped **Copy Transform / Paste Transform** (writes only changed fields in one atomic Undo/Redo step).
+- **`X` / `Y` / `Z` Axis Tag Drag-Scrubbing**: Drag horizontally on any colored `X`, `Y`, or `Z` axis tag in **Position**, **Rotation (rad)**, or **Scale** for live viewport preview (updating the node and up to 256 descendants in the Runtime World without polluting Undo history). Hold **`Shift`** for 0.1× precision, hold **`Ctrl`** for gizmo snap increments (`0.5` m / `15°` / `0.1` scale, never collapsing scale through `0`), press **`Esc`** or right-click to cancel back to the committed pose, or release to commit a single Undoable edit. Plain clicking (< 3 px movement) keeps opening the existing whole-vector text input.
+- **Inline RGB Color Swatch & Quick Picker**: **`Light.color`** and **`Camera.fog.color`** display a clickable sRGB preview swatch (IEC 61966-2-1 linear ↔ sRGB conversion, clamping HDR > `1.0` for visual preview) right beside the numeric `TextBox`. Clicking the swatch opens a native popover with linear `[0..1]` **R / G / B** sliders, synchronized **`#RRGGBB`** hex input, and explicit **Apply / Cancel** committing one Undoable edit.
 
 ---
 
