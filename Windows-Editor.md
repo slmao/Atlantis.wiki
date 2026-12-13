@@ -15,12 +15,12 @@
 
 The Editor uses a cohesive dark-slate visual system (surface hierarchy `#14161A` → `#1E2128` → `#252A34`, Atlantis blue accent `#3B82F6`, semantic amber/emerald/rose status tokens):
 
-- **Custom Title Bar**: Integrated top menu bar (`File`, `Edit`, `View`, `Tools`, `Help`), centered window title displaying the active scene and dirty indicator (`*`), and native-style caption controls (`Minimize`, `Maximize/Restore`, `Close`).
-- **Unified Toolbar**: Transform gizmo modes (`Translate`, `Rotate`, `Scale`), coordinate space (`World`/`Local`), explicit `Apply` button with live sync/dirty/failure badges, `Play` / `Stop` first-person playtest trigger, and responsive compact overflow menu (`More`) for narrower windows.
+- **Custom Title Bar**: Integrated top menu bar (`File`, `Edit`, `Scene`, `View`, `Window`), centered scene pill with unsaved-changes indicator, and native-style caption controls (`Minimize`, `Maximize/Restore`, `Close`).
+- **Unified Toolbar**: Save and Undo/Redo on the left, `Play` / `Pause` / `Step` and runtime status in the center, and Scene Statistics, Layout Reset, and explicit `Apply` button (with live sync/dirty/failure badges) on the right.
 - **Three-Pane Docked Workspace**:
-  - **Left Dock**: `Hierarchy` tree (clean display names without GUID noise, search/filter, duplicate-name navigation, visibility/lock/isolation indicators) and `Assets` / `Saved Scenes` tabs.
-  - **Center Viewport**: Live embedded Vulkan child window with viewport toolbar (render look, view bookmarks, camera framing, diagnostics) and floating HUD badges.
-  - **Right Dock**: Schema-driven `Inspector` (transforms, materials, lights, cameras, post-processing) plus workbench tabs (`Lighting & Environment`, `Post-Processing`, `Diagnostics`, `Selection Sets`, `Scene Statistics`).
+  - **Left Dock**: `Hierarchy` tree (clean display names without GUID noise, search/filter chips, duplicate-name navigation, selection history, right-click context menu, `Shift` range selection, double-click focus, and visibility/lock/isolation indicators).
+  - **Center Viewport**: Live embedded Vulkan child window with segmented `Move`/`Rotate`/`Scale` and `World`/`Local` controls, `Snap`/`Focus`/`Box Select`/`Isolate` toggles, responsive compact `More` overflow, contextual status strip, and full edit-mode camera navigation.
+  - **Right Dock**: Schema-driven `Inspector` (collapsible component cards, Transform/Material/Light/Camera properties, Post Processing toggle), `Assets` browser, and `Saved Scenes` build/switch workbench.
 - **Bottom Status Bar**: Connection state, frame generation, selection count, and concise recovery/apply feedback.
 
 <table>
@@ -72,18 +72,62 @@ Launch against the matching `atlantis_runtime.exe`:
 
 ---
 
-## 3. Core Authoring Features
+## 3. Viewport Navigation, Shortcuts & Hierarchy Workflow (Specs 0186–0187)
+
+### Edit-Mode Viewport Camera Navigation (Spec 0186)
+
+All edit-mode camera motions use the conformance-tested `EditorCamera` model and operate independently of the scene's authored camera properties:
+
+| Input | Action |
+|---|---|
+| **Left-drag** (empty space) or **`Alt` + Left-drag** | Orbit around the current pivot |
+| **Middle-drag** | Pan parallel to the view plane |
+| **Mouse wheel** or **`Alt` + Right-drag** | Dolly toward / away from the pivot |
+| **Right-drag** (hold right mouse button) | First-person Look around the camera eye |
+| **Right-hold + `W`/`A`/`S`/`D` & `Q`/`E`** | Fly forward/left/back/right and world down/up (hold **`Shift`** to fly faster) |
+| **Right-hold + Mouse wheel** | Scale fly speed with live `Fly speed · ... u/s` feedback |
+| **`F`** or **Double-click Hierarchy row** | Focus / frame the current selection in the viewport |
+| **`Esc`** | Cancel an active navigation, marquee, surface-alignment, or group-gizmo gesture |
+
+### Unified Scene-Editing Shortcuts (Spec 0186)
+
+Shortcuts work identically whether keyboard focus sits in Avalonia workspace panes or inside the embedded Win32 Vulkan viewport. They automatically yield while typing in text fields (except `Ctrl+S`), while flying with right-click held, during Playtest, or while menus/modals are open:
+
+| Shortcut | Action |
+|---|---|
+| `W` / `E` / `R` | Switch gizmo to **Move** / **Rotate** / **Scale** |
+| `X` | Toggle **World / Local** coordinate space |
+| `V` | Toggle **Snap** |
+| `F` | **Focus selection** in viewport |
+| `Ctrl+S` | **Save** hand-authored scene (settles active Inspector draft first) |
+| `Ctrl+D` | **Duplicate** selected subtree(s) (also under **Edit → Duplicate**) |
+| `Delete` | **Delete** selected single or multi-selected subtrees in one undoable transaction (also under **Edit → Delete**) |
+| `F2` | **Rename** (focuses Inspector name field on single selection, or opens **Batch Rename** on multi-selection) |
+| `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` | **Undo** / **Redo** |
+| `Ctrl+Shift+R` | **Reopen** scene |
+| `Esc` | Cancel active viewport gesture |
+
+### Multi-Selection & Hierarchy Context Menu (Specs 0186–0187)
+
+- **Viewport `Ctrl + Left-Click` Multi-Selection** (Spec 0186): Toggle meshes and light/camera markers into or out of multi-selection directly in the 3D viewport (up to 64 nodes; `Ctrl+Click` on empty sky preserves the current selection while plain Left-Click clears it).
+- **`Shift` Range Selection in Hierarchy** (Spec 0187): Use **`Shift+Click`** to select a contiguous range of currently displayed Hierarchy rows from the active anchor, **`Ctrl+Shift+Click`** to union a range into an existing multi-selection, and **`Shift+↑`/`↓`** to extend or contract from the keyboard. Respects active Hierarchy filters and enforces the 64-node cap cleanly without partial truncation.
+- **Double-Click to Focus** (Spec 0187): Plain left double-click on any Hierarchy row selects and frames it in the viewport without triggering a reparent drag.
+- **Right-Click Context Menu** (Spec 0187): Right-clicking an unselected Hierarchy row selects it and opens the native context menu; right-clicking an already-selected multi-selection preserves all selected nodes. Exposes **Focus selection**, **Rename / Batch Rename**, **Duplicate**, **Delete** (single or multi-subtree in one Undo step), **Create Empty Child**, **Move to Root / Up / Down**, **Pick Up / Move Here**, and **Hide / Lock / Isolate / Restore** visibility controls. Right-clicking empty Hierarchy space opens the root creation menu.
+
+---
+
+## 4. Core Authoring Features
 
 ### Selection, Hierarchy & Navigation
-- **Viewport Picking & Marquee Selection** (Spec 0158): Click to select nearest mesh (outlined via `ViewportOverlay`), or box-drag marquee selection to select multiple projected mesh centers (including occluded meshes).
+- **Viewport Picking & Marquee Selection** (Specs 0158, 0186): Click or `Ctrl+Click` to select/toggle nearest mesh or light/camera marker (outlined via `ViewportOverlay`), or arm one-shot **Box Select** to marquee-select multiple projected mesh centers (including occluded meshes).
 - **Duplicate-Name Navigation** (Spec 0156): Jump cleanly across nodes sharing the same display name in large scenes like Bistro.
-- **Selection History** (Spec 0157): Navigate Back / Forward through recent selection states.
+- **Selection History** (Spec 0157): Navigate Back / Forward through recent explicit single-node selections.
 - **Named Selection Sets** (Spec 0159): Save, recall, and manage named object groups.
 - **Visibility, Locking & Isolation** (Spec 0136): Hide, lock, or isolate subsets of the scene in the hosted viewport without modifying the authoring document.
 - **View Bookmarks** (Spec 0147): Save and jump between named camera viewpoints (e.g., Bistro reference views).
 
 ### Transforms, Placement & Alignment
-- **Gizmo Editing**: Live Runtime World preview during drag; releasing commits one coalesced Authoring transaction + explicit Apply, tracked in the Editor's own multi-step Undo/Redo history (Spec 0068, surviving applies and clearing on `DocumentReopened`).
+- **Gizmo Editing & Multi-Selection Structural Edits** (Specs 0068, 0107–0108, 0187): Live Runtime World preview during single or group gizmo drag; releasing commits one coalesced Authoring transaction + explicit Apply. Multi-selection **Duplicate** and **Delete** both commit atomically and undo/redo in a single step, tracked in the Editor's history (surviving applies and clearing on `DocumentReopened`).
 - **Surface Alignment** (Spec 0135): Pick rectangular faces on source and target meshes (`control.pickAlignmentFaces`) to snap/align objects flush against surfaces.
 - **Batch Operations** (Spec 0141): Guarded batch rename across multi-selections with document-revision checks.
 - **Drag-and-Drop Mesh Placement** (Specs 0128–0129): Drag cooked meshes or static glTF groups directly into the viewport via native OLE drop.
@@ -109,7 +153,7 @@ Click **Play** in the toolbar to walk through the applied scene in first person 
 
 ---
 
-## 4. Commit, Apply, Save, Build & Recovery Model
+## 5. Commit, Apply, Save, Build & Recovery Model
 
 Atlantis intentionally keeps four operations distinct so you always know what is on screen vs. what is on disk:
 
@@ -121,6 +165,6 @@ Atlantis intentionally keeps four operations distinct so you always know what is
 
 ---
 
-## 5. Frozen In-Process Debug Editor (`atlantis_runtime --editor`)
+## 6. Frozen In-Process Debug Editor (`atlantis_runtime --editor`)
 
 Atlantis also retains the original in-process **Dear ImGui** debug overlay (`src/editor/`, launched with `atlantis_runtime --editor`). Per [ADR-0125](https://github.com/slmao/Atlantis/blob/main/docs/adr/0125-out-of-process-editor-platform-and-uniform-client-interface.md), it is **frozen at E2** as a lightweight native debug tool (hierarchy, schema inspector, viewport gizmo, client-side undo); all product editor features live in `Atlantis Editor App`.

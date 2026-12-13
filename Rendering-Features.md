@@ -79,7 +79,7 @@ Atlantis supports two lighting paths controlled by `--render-path forward|deferr
 
 - **Directional Light & Shadows**:
   - One active directional light per scene, driving a shadow-map cast pass (`shaders/shadow_cast`, Spec 0027) and optional directional shadow depth offset (Spec 0167).
-  - *Upcoming (Approved, Not Yet Implemented)*: Authored directional shadow coverage for a single map ([Spec 0185](https://github.com/slmao/Atlantis/blob/main/docs/specs/0185-directional-shadow-coverage.md), ADR-0231).
+  - Authored directional shadow coverage for a single map ([Spec 0185](https://github.com/slmao/Atlantis/blob/main/docs/specs/0185-directional-shadow-coverage.md), ADR-0231).
 - **Point Lights (Up to 64 Active Lights)**:
   - Up to **64 point lights** per frame packed in the frame lighting buffer (Spec 0040), with clustered/region culling and **zero-intensity point-light culling** (Spec 0174).
   - **Optional Single Point-Light Shadow** (Spec 0164): Supports shadow casting for one designated point light.
