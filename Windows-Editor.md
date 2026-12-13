@@ -20,7 +20,7 @@ The Editor uses a cohesive dark-slate visual system (surface hierarchy `#14161A`
 - **Three-Pane Docked Workspace**:
   - **Left Dock**: `Hierarchy` tree (clean display names without GUID noise, search/filter chips, duplicate-name navigation, selection history, right-click context menu, `Shift` range selection, double-click focus, and visibility/lock/isolation indicators).
   - **Center Viewport**: Live embedded Vulkan child window with segmented `Move`/`Rotate`/`Scale` and `World`/`Local` controls, `Snap` toggle with its `▾` increment preset popover, `Focus`/`Box Select`/`Isolate` toggles, responsive compact `More` overflow, contextual status strip, Move planar handles (`XY`/`XZ`/`YZ`), and full edit-mode camera navigation.
-  - **Right Dock**: Schema-driven `Inspector` (collapsible component cards, Transform/Material/Light/Camera properties, Post Processing toggle), `Assets` browser, and `Saved Scenes` build/switch workbench.
+  - **Right Dock**: Schema-driven `Inspector` (collapsible component cards, Transform/Material/Light/Camera properties, and the **Rendering & Post Processing** panel toggle — also reachable from `Scene → Rendering & Post Processing`), `Assets` browser, and `Saved Scenes` build/switch workbench.
 - **Bottom Status Bar**: Connection state, frame generation, selection count, and concise recovery/apply feedback.
 
 <table>
@@ -72,7 +72,7 @@ Launch against the matching `atlantis_runtime.exe`:
 
 ---
 
-## 3. Viewport Navigation, Shortcuts, Hierarchy, Inspector & Gizmo Placement (Specs 0186–0189)
+## 3. Viewport Navigation, Shortcuts, Hierarchy, Inspector, Gizmo Placement & Rendering Panel (Specs 0186–0190)
 
 ### Edit-Mode Viewport Camera Navigation (Spec 0186)
 
@@ -127,6 +127,24 @@ Shortcuts work identically whether keyboard focus sits in Avalonia workspace pan
 - **Configurable Snap Presets & Temporary `Ctrl` Snap Inversion**: Click the **`▾`** button beside **Snap (`V`)** in the viewport command bar (relocated under **More** at compact width) to choose session increments — **Move** (`0.1 / 0.25 / 0.5* / 1 / 2 m`), **Rotate** (`5° / 15°* / 30° / 45° / 90°`), and **Scale** (`0.05 / 0.1* / 0.25 / 0.5`). Presets apply across viewport Gizmos, Group Gizmo, and Inspector `Ctrl` axis drag-scrubbing. Holding **`Ctrl`** during any Gizmo drag dynamically inverts Snap (`snapToggle ^ control`) without changing the toolbar toggle.
 - **Drop to Surface (`End`)**: Press **`End`** (or choose **Edit → Drop to Surface** or Hierarchy row right-click **Drop to Surface**) to drop 1–64 selected topmost roots vertically (`-Y`) onto the nearest non-self pickable surface below each subtree's mesh AABB bottom (or world origin for non-renderable lights/cameras/empties). Commits all valid drops in **one atomic transaction and one Undo/Redo step**, skipping void/flush nodes cleanly with status feedback.
 
+### Scene Rendering & Post Processing Settings Panel (Spec 0190)
+
+Open via **`Scene → Rendering & Post Processing`** (automatically switches the right dock to the `Inspector` tab and opens the panel) or via the right-pane **Post Processing** icon toggle:
+
+- **Pinned Scene Rendering Overview Card**:
+  - **Render Path Badge (Read-Only)**: Displays the active launch render path (**`Forward`** or **`Deferred`**) with a tooltip noting `--render-path forward|deferred` and that reflections use IBL + single-pane Planar Reflection (SSR is not implemented).
+  - **Scene Environment Shortcut**: Direct **`Scene Environment…`** button launching the IBL environment selector dialog.
+  - **Planar Reflection Locator & Toggle**: Single-batch scans `Renderable.planarReflection` across the scene. When an active reflective surface exists, displays its name with **`Select & Focus`** (selects in Hierarchy and frames in viewport) and **`Turn Off`**; when off and a single `Renderable` mesh is selected in a writable scene, offers **`Enable on Selected`** — each committing as one guarded, undoable transaction.
+- **All 21 Camera Rendering & Post-Processing Controls in 7 Ordered Cards**:
+  - **Rendering Effects** (`N/3 On` status pill): One-click guarded `Off`/`On` switches for **Ambient Occlusion (SSAO)**, **Indirect Light (SSGI)**, and **Temporal AA (TAA)**.
+  - **Depth of Field** (`On`/`Off` pill): One-click switch + Focus Distance, Far Transition, and Far Blur Radius.
+  - **Exposure**: Manual Exposure Compensation (EV).
+  - **Shadow Grading** (`On`/`Off` pill): One-click switch + Strength, Lower Y, and Upper Y.
+  - **Fog**: Inline 22×22 sRGB color swatch + native RGB/Hex picker popover beside `Camera.fog.color`, plus Density, Height, Height Falloff, and Max Opacity.
+  - **Bloom**: Strength and Threshold.
+  - **Color Grading (3D LUT)**: Resolved asset name / `None`, `.cube`-filtered catalog **`Choose…`** popover, **`Clear`** button (`PropertyValue.Absent`), and LUT Strength.
+- **Revision-Guarded Safety (Specs 0144, 0190)**: Every toggle, color pick, LUT selection/clear, and planar reflection edit commits through host document-revision guards in a single Undo/Redo step + Apply. Uncommitted numeric text drafts block conflicting switches cleanly, active-camera switches retire drafts to copy/discard without silent overwrites, and imported/legacy scenes degrade cleanly to read-only.
+
 ---
 
 ## 4. Core Authoring Features
@@ -152,7 +170,7 @@ Shortcuts work identically whether keyboard focus sits in Avalonia workspace pan
 
 ### Materials, Lighting, Post-Processing & Diagnostics
 - **Lighting & Environment Workbench** (Specs 0143, 0150): Adjust directional light, point lights, shadow parameters, and scene environment IBL assets.
-- **Post-Processing Panel** (Spec 0144): Live controls for manual exposure, SSAO, SSGI, TAA, Far DoF, height fog, HDR bloom, shadow grading, and 3D Look LUT.
+- **Scene Rendering & Post-Processing Panel** (Specs 0144, 0190): Unified panel (`Scene → Rendering & Post Processing`) covering launch Render Path badge, Scene Environment shortcut, single-pane Planar Reflection locator/toggle, one-click SSAO/SSGI/TAA/DoF/Shadow Grading switches with live status pills, Exposure, Height Fog with inline RGB picker, HDR Bloom, and `.cube` 3D Look LUT selection/clear.
 - **Render Look Presets & Side-by-Side Comparison** (Specs 0145–0146): Compare two complete render looks at a fixed camera without applying edits.
 - **Material & Shadow Diagnostics** (Specs 0148–0153): Inspect isolated base color, directional shadow toggle, world normals & roughness, foreground glass Blend alpha, and metallic/environment specular channels directly from viewport pixels.
 

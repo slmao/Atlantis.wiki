@@ -93,7 +93,7 @@ Atlantis supports two lighting paths controlled by `--render-path forward|deferr
 
 ## 5. Post-Processing & Camera Effects
 
-All camera effects are authored as schema-described fields on the `Camera` component and updated live without restarting the Runtime:
+All camera effects are authored as schema-described fields on the `Camera` component and updated live without restarting the Runtime. In the Windows Editor, all 21 camera rendering/post-processing fields — together with the read-only launch Render Path badge, Scene Environment shortcut, and single-pane Planar Reflection locator — are directly accessible under **`Scene → Rendering & Post Processing`** (see [Windows Editor](Windows-Editor#scene-rendering--post-processing-settings-panel-spec-0190), Spec 0190):
 
 | Effect | Description | Spec |
 |---|---|---|
