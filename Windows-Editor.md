@@ -19,7 +19,7 @@ The Editor uses a cohesive dark-slate visual system (surface hierarchy `#14161A`
 - **Unified Toolbar**: Save and Undo/Redo on the left, `Play` / `Pause` / `Step` and runtime status in the center, and Scene Statistics, Layout Reset, and explicit `Apply` button (with live sync/dirty/failure badges) on the right.
 - **Three-Pane Docked Workspace**:
   - **Left Dock**: `Hierarchy` tree (clean display names without GUID noise, search/filter chips, duplicate-name navigation, selection history, right-click context menu, `Shift` range selection, double-click focus, and visibility/lock/isolation indicators).
-  - **Center Viewport**: Live embedded Vulkan child window with segmented `Move`/`Rotate`/`Scale` and `World`/`Local` controls, `Snap`/`Focus`/`Box Select`/`Isolate` toggles, responsive compact `More` overflow, contextual status strip, and full edit-mode camera navigation.
+  - **Center Viewport**: Live embedded Vulkan child window with segmented `Move`/`Rotate`/`Scale` and `World`/`Local` controls, `Snap` toggle with its `▾` increment preset popover, `Focus`/`Box Select`/`Isolate` toggles, responsive compact `More` overflow, contextual status strip, Move planar handles (`XY`/`XZ`/`YZ`), and full edit-mode camera navigation.
   - **Right Dock**: Schema-driven `Inspector` (collapsible component cards, Transform/Material/Light/Camera properties, Post Processing toggle), `Assets` browser, and `Saved Scenes` build/switch workbench.
 - **Bottom Status Bar**: Connection state, frame generation, selection count, and concise recovery/apply feedback.
 
@@ -72,7 +72,7 @@ Launch against the matching `atlantis_runtime.exe`:
 
 ---
 
-## 3. Viewport Navigation, Shortcuts, Hierarchy & Inspector Ergonomics (Specs 0186–0188)
+## 3. Viewport Navigation, Shortcuts, Hierarchy, Inspector & Gizmo Placement (Specs 0186–0189)
 
 ### Edit-Mode Viewport Camera Navigation (Spec 0186)
 
@@ -87,9 +87,9 @@ All edit-mode camera motions use the conformance-tested `EditorCamera` model and
 | **Right-hold + `W`/`A`/`S`/`D` & `Q`/`E`** | Fly forward/left/back/right and world down/up (hold **`Shift`** to fly faster) |
 | **Right-hold + Mouse wheel** | Scale fly speed with live `Fly speed · ... u/s` feedback |
 | **`F`** or **Double-click Hierarchy row** | Focus / frame the current selection in the viewport |
-| **`Esc`** | Cancel an active navigation, marquee, surface-alignment, group-gizmo, or Inspector axis-scrub gesture |
+| **`Esc`** | Cancel an active navigation, gizmo (single or group), marquee, surface-alignment, or Inspector axis-scrub gesture |
 
-### Unified Scene-Editing Shortcuts (Spec 0186)
+### Unified Scene-Editing Shortcuts (Specs 0186–0189)
 
 Shortcuts work identically whether keyboard focus sits in Avalonia workspace panes or inside the embedded Win32 Vulkan viewport. They automatically yield while typing in text fields (except `Ctrl+S`), while flying with right-click held, during Playtest, or while menus/modals are open:
 
@@ -97,28 +97,35 @@ Shortcuts work identically whether keyboard focus sits in Avalonia workspace pan
 |---|---|
 | `W` / `E` / `R` | Switch gizmo to **Move** / **Rotate** / **Scale** |
 | `X` | Toggle **World / Local** coordinate space |
-| `V` | Toggle **Snap** |
+| `V` | Toggle **Snap** (hold **`Ctrl`** mid-drag to temporarily invert Snap) |
 | `F` | **Focus selection** in viewport |
+| `End` | **Drop to Surface** — drop single or multi-selected roots onto nearest pickable surface below (also under **Edit → Drop to Surface** & Hierarchy right-click menu) |
 | `Ctrl+S` | **Save** hand-authored scene (settles active Inspector draft first) |
 | `Ctrl+D` | **Duplicate** selected subtree(s) (also under **Edit → Duplicate**) |
 | `Delete` | **Delete** selected single or multi-selected subtrees in one undoable transaction (also under **Edit → Delete**) |
 | `F2` | **Rename** (focuses Inspector name field on single selection, or opens **Batch Rename** on multi-selection) |
 | `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` | **Undo** / **Redo** |
 | `Ctrl+Shift+R` | **Reopen** scene |
-| `Esc` | Cancel active viewport or axis-scrub gesture |
+| `Esc` | Cancel active gizmo, viewport, or axis-scrub gesture |
 
 ### Multi-Selection & Hierarchy Context Menu (Specs 0186–0187)
 
 - **Viewport `Ctrl + Left-Click` Multi-Selection** (Spec 0186): Toggle meshes and light/camera markers into or out of multi-selection directly in the 3D viewport (up to 64 nodes; `Ctrl+Click` on empty sky preserves the current selection while plain Left-Click clears it).
 - **`Shift` Range Selection in Hierarchy** (Spec 0187): Use **`Shift+Click`** to select a contiguous range of currently displayed Hierarchy rows from the active anchor, **`Ctrl+Shift+Click`** to union a range into an existing multi-selection, and **`Shift+↑`/`↓`** to extend or contract from the keyboard. Respects active Hierarchy filters and enforces the 64-node cap cleanly without partial truncation.
 - **Double-Click to Focus** (Spec 0187): Plain left double-click on any Hierarchy row selects and frames it in the viewport without triggering a reparent drag.
-- **Right-Click Context Menu** (Spec 0187): Right-clicking an unselected Hierarchy row selects it and opens the native context menu; right-clicking an already-selected multi-selection preserves all selected nodes. Exposes **Focus selection**, **Rename / Batch Rename**, **Duplicate**, **Delete** (single or multi-subtree in one Undo step), **Create Empty Child**, **Move to Root / Up / Down**, **Pick Up / Move Here**, and **Hide / Lock / Isolate / Restore** visibility controls. Right-clicking empty Hierarchy space opens the root creation menu.
+- **Right-Click Context Menu** (Specs 0187, 0189): Right-clicking an unselected Hierarchy row selects it and opens the native context menu; right-clicking an already-selected multi-selection preserves all selected nodes. Exposes **Focus selection**, **Rename / Batch Rename**, **Drop to Surface**, **Duplicate**, **Delete** (single or multi-subtree in one Undo step), **Create Empty Child**, **Move to Root / Up / Down**, **Pick Up / Move Here**, and **Hide / Lock / Isolate / Restore** visibility controls. Right-clicking empty Hierarchy space opens the root creation menu.
 
 ### Inspector Transform Actions, Axis Drag-Scrubbing & Color Picker (Spec 0188)
 
 - **Transform `⋯` Action Menu**: Open the `⋯` menu on the Inspector's **Transform** card header for **Reset Transform** (resets Position, Rotation, and Scale to identity in one atomic Undo/Redo step), individual **Reset Position / Rotation / Scale**, and window-scoped **Copy Transform / Paste Transform** (writes only changed fields in one atomic Undo/Redo step).
-- **`X` / `Y` / `Z` Axis Tag Drag-Scrubbing**: Drag horizontally on any colored `X`, `Y`, or `Z` axis tag in **Position**, **Rotation (rad)**, or **Scale** for live viewport preview (updating the node and up to 256 descendants in the Runtime World without polluting Undo history). Hold **`Shift`** for 0.1× precision, hold **`Ctrl`** for gizmo snap increments (`0.5` m / `15°` / `0.1` scale, never collapsing scale through `0`), press **`Esc`** or right-click to cancel back to the committed pose, or release to commit a single Undoable edit. Plain clicking (< 3 px movement) keeps opening the existing whole-vector text input.
+- **`X` / `Y` / `Z` Axis Tag Drag-Scrubbing**: Drag horizontally on any colored `X`, `Y`, or `Z` axis tag in **Position**, **Rotation (rad)**, or **Scale** for live viewport preview (updating the node and up to 256 descendants in the Runtime World without polluting Undo history). Hold **`Shift`** for 0.1× precision, hold **`Ctrl`** for active Snap increments (shared with the viewport Snap settings popover, default `0.5` m / `15°` / `0.1` scale, never collapsing scale through `0`), press **`Esc`** or right-click to cancel back to the committed pose, or release to commit a single Undoable edit. Plain clicking (< 3 px movement) keeps opening the existing whole-vector text input.
 - **Inline RGB Color Swatch & Quick Picker**: **`Light.color`** and **`Camera.fog.color`** display a clickable sRGB preview swatch (IEC 61966-2-1 linear ↔ sRGB conversion, clamping HDR > `1.0` for visual preview) right beside the numeric `TextBox`. Clicking the swatch opens a native popover with linear `[0..1]` **R / G / B** sliders, synchronized **`#RRGGBB`** hex input, and explicit **Apply / Cancel** committing one Undoable edit.
+
+### Move Gizmo Planar Handles, Configurable Snap Presets & Drop to Surface (Spec 0189)
+
+- **Move Gizmo Planar Handles (`XY`, `XZ`, `YZ`)**: In **Move** mode, translucent corner plane squares (normal-axis colored, highlighting yellow alongside both constituent axis shafts while active) support smooth 2-axis 3D ray-plane translation for both single-node (**World** & **Local** space) and multi-selection **Group Gizmo** (**World** space). Axis arrows retain `8 px` pick priority and grazing planes (`|dot| < 0.15`) are automatically skipped. Press **`Esc`** or right-click mid-drag (single or group) to cancel and revert the Runtime preview with zero commit.
+- **Configurable Snap Presets & Temporary `Ctrl` Snap Inversion**: Click the **`▾`** button beside **Snap (`V`)** in the viewport command bar (relocated under **More** at compact width) to choose session increments — **Move** (`0.1 / 0.25 / 0.5* / 1 / 2 m`), **Rotate** (`5° / 15°* / 30° / 45° / 90°`), and **Scale** (`0.05 / 0.1* / 0.25 / 0.5`). Presets apply across viewport Gizmos, Group Gizmo, and Inspector `Ctrl` axis drag-scrubbing. Holding **`Ctrl`** during any Gizmo drag dynamically inverts Snap (`snapToggle ^ control`) without changing the toolbar toggle.
+- **Drop to Surface (`End`)**: Press **`End`** (or choose **Edit → Drop to Surface** or Hierarchy row right-click **Drop to Surface**) to drop 1–64 selected topmost roots vertically (`-Y`) onto the nearest non-self pickable surface below each subtree's mesh AABB bottom (or world origin for non-renderable lights/cameras/empties). Commits all valid drops in **one atomic transaction and one Undo/Redo step**, skipping void/flush nodes cleanly with status feedback.
 
 ---
 
@@ -133,7 +140,7 @@ Shortcuts work identically whether keyboard focus sits in Avalonia workspace pan
 - **View Bookmarks** (Spec 0147): Save and jump between named camera viewpoints (e.g., Bistro reference views).
 
 ### Transforms, Placement & Alignment
-- **Gizmo Editing & Multi-Selection Structural Edits** (Specs 0068, 0107–0108, 0187): Live Runtime World preview during single or group gizmo drag; releasing commits one coalesced Authoring transaction + explicit Apply. Multi-selection **Duplicate** and **Delete** both commit atomically and undo/redo in a single step, tracked in the Editor's history (surviving applies and clearing on `DocumentReopened`).
+- **Gizmo Editing & Multi-Selection Structural Edits** (Specs 0068, 0107–0108, 0187, 0189): Live Runtime World preview during single or group gizmo drag (including Move `XY`/`XZ`/`YZ` planar handles, configurable Snap presets, live `Ctrl` snap inversion, and `Esc`/right-click cancel); releasing commits one coalesced Authoring transaction + explicit Apply. Multi-selection **Duplicate**, **Delete**, and **Drop to Surface** (`End`) each commit atomically and undo/redo in a single step, tracked in the Editor's history (surviving applies and clearing on `DocumentReopened`).
 - **Surface Alignment** (Spec 0135): Pick rectangular faces on source and target meshes (`control.pickAlignmentFaces`) to snap/align objects flush against surfaces.
 - **Batch Operations** (Spec 0141): Guarded batch rename across multi-selections with document-revision checks.
 - **Drag-and-Drop Mesh Placement** (Specs 0128–0129): Drag cooked meshes or static glTF groups directly into the viewport via native OLE drop.
