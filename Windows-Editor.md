@@ -7,21 +7,21 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/editor_workspace.png" alt="Atlantis Windows Editor main workspace with custom title bar and Bistro scene" width="960"/>
 </p>
-<p align="center"><em>Redesigned Windows Editor workspace (Spec 0184) featuring custom title bar, unified toolbar, clean hierarchy names, embedded Vulkan Deferred viewport, and tabbed Inspector/Tools dock.</em></p>
+<p align="center"><em>Polished Windows Editor workspace (Specs 0184 &amp; 0201) featuring custom title bar, unified toolbar, hover-only Hierarchy actions, embedded Vulkan Deferred viewport, and unified Inspector identity card.</em></p>
 
 ---
 
-## 1. Visual Design & Layout (Spec 0184)
+## 1. Visual Design & Layout (Specs 0184 & 0201)
 
-The Editor uses a cohesive dark-slate visual system (surface hierarchy `#14161A` → `#1E2128` → `#252A34`, Atlantis blue accent `#3B82F6`, semantic amber/emerald/rose status tokens):
+The Editor uses a cohesive slate-obsidian dark visual system (surface hierarchy `#0F1014` → `#17181D` → `#1D1F26` → `#1A1C22`, calibrated Atlantis blue accent, semantic amber/emerald/rose status tokens, optical vector icons, and Segoe UI Variable + Cascadia Mono typography meeting WCAG AA contrast):
 
-- **Custom Title Bar**: Integrated top menu bar (`File`, `Edit`, `Scene`, `View`, `Window`), centered scene pill with unsaved-changes indicator, and native-style caption controls (`Minimize`, `Maximize/Restore`, `Close`).
-- **Unified Toolbar**: Save and Undo/Redo on the left, `Play` / `Pause` / `Step` and runtime status in the center, and Scene Statistics, Layout Reset, and explicit `Apply` button (with live sync/dirty/failure badges) on the right.
+- **Custom Title Bar**: Integrated top menu bar (`File`, `Edit`, `Scene`, `View`, `Window`) with 18×18 blue Atlantis emblem badge, centered scene pill with unsaved-changes indicator, and native-style caption controls (`Minimize`, `Maximize/Restore`, `Close`).
+- **Unified Toolbar**: Save and Undo/Redo on the left, `Play` / `Pause` / `Step` and live runtime pill in the center, and Scene Statistics, Layout Reset, and explicit `Apply` button (with live sync/dirty/failure badges) on the right.
 - **Three-Pane Docked Workspace**:
-  - **Left Dock**: `Hierarchy` tree (clean display names without GUID noise, search/filter chips, duplicate-name navigation, selection history, right-click context menu, `Shift` range selection, double-click focus, and visibility/lock/isolation indicators).
-  - **Center Viewport**: Live embedded Vulkan child window with segmented `Move`/`Rotate`/`Scale` and `World`/`Local` controls, `Snap` toggle with its `▾` increment preset popover, `Focus`/`Box Select`/`Isolate` toggles, **Capture RenderDoc Frame** icon button beside `Scene camera`/`View`/`Surface` (with responsive compact `More` overflow), contextual status strip, Move planar handles (`XY`/`XZ`/`YZ`), and full edit-mode camera navigation.
-  - **Right Dock**: Schema-driven `Inspector` (collapsible component cards, Transform/Material/Light/Camera properties, and the **Rendering & Post Processing** panel toggle — also reachable from `Scene → Rendering & Post Processing`), `Assets` browser, and `Saved Scenes` build/switch workbench.
-- **Bottom Status Bar**: Connection state, frame generation, selection count, and concise recovery/apply feedback.
+  - **Left Dock**: `Hierarchy` tree with node-count pill, clean display names without GUID noise, hover/selection-only inline `Eye` (visibility) and `Focus` quick actions, search/filter chips, duplicate-name navigation, selection history, right-click context menu, `Shift` range selection, double-click focus, and centered in-window `New Scene` / `Save As` modal dialogs.
+  - **Center Viewport**: Live embedded Vulkan child window with symmetric icon-only `Move`/`Rotate`/`Scale` and segmented `World`/`Local` controls, icon `Snap` toggle with its `▾` increment preset popover, `Box Select`/`Focus`/`Isolate` toggles, **Capture RenderDoc Frame** icon button beside `Scene camera`/`View`/`Surface` (with responsive compact `More` overflow), contextual status strip, Move planar handles (`XY`/`XZ`/`YZ`), and full edit-mode camera navigation.
+  - **Right Dock**: Schema-driven `Inspector` (unified Node Identity Card with inline editable name, soft-tinted type badge, quick action icons, and borderless `Node details`; collapsible 32px-header component cards; RGB-tagged monospace Transform inputs; single-line `Mesh`/`Material` reference wells; modern pill `ToggleSwitch` controls; and the **Rendering & Post Processing** toggle — also reachable from `Scene → Rendering & Post Processing`), `Assets` browser with color-coded type badges, and `Saved Scenes` build/switch workbench.
+- **Bottom Status Bar (26px)**: Connection state, concise document/apply feedback, and `Tasks & Issues` / `Diagnostics` toggles.
 
 <table>
   <tr>

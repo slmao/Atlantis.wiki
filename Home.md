@@ -10,7 +10,7 @@
   <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/editor_workspace.png" alt="Atlantis Windows Editor displaying the Amazon Bistro scene rendered with Vulkan Deferred" width="960"/>
 </p>
 
-<p align="center"><em>Atlantis Windows Editor (Spec 0184 redesigned UI) running the Amazon Lumberyard Bistro reference scene on Vulkan Deferred.</em></p>
+<p align="center"><em>Atlantis Windows Editor (Specs 0184 &amp; 0201 polished UI) running the Amazon Lumberyard Bistro reference scene on Vulkan Deferred.</em></p>
 
 ---
 
