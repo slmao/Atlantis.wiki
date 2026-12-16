@@ -2,8 +2,6 @@
 
 **Atlantis Editor App** (`src/editor_app/`, executable `Atlantis.Editor.exe`) is Atlantis's product scene editor on Windows. Built as an out-of-process **.NET 10 Avalonia** desktop application, it embeds the Vulkan viewport as a Platform child window (`--parent-window <HWND>`) and talks to `atlantis_runtime` exclusively through the **Atlantis C# SDK** over `atlantis.remote/1` — zero native engine linkage and zero editor-only backdoors.
 
-> **Complete Illustrated Offline Manual**: For step-by-step tutorials, detailed keyboard/mouse workflows, and troubleshooting checklists, open [`docs/editor/index.html`](https://github.com/slmao/Atlantis/blob/main/docs/editor/index.html) locally in a browser after cloning the repository.
-
 <p align="center">
   <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/editor_workspace.png" alt="Atlantis Windows Editor main workspace with custom title bar and Bistro scene" width="960"/>
 </p>
@@ -68,8 +66,16 @@ Launch against the matching `atlantis_runtime.exe`:
 | `--allow-scene-save-as` | Enables creating independent hand-authored scene copies (`Save As`) and new blank scenes. |
 | `--allow-prefab-registration` | Enables creating and updating static Prefabs from scene subtrees. |
 | `--saved-scene-checkout <dir>` & `--saved-scene-cmake <exe>` | Enables in-editor saved-scene building and same-window scene switching (Spec 0160; requires `Atlantis.Editor.exe` apphost). |
+| `--catalog <path>` & `--scene-guid <guid>` | Opens an external cooked asset catalog directly without recompiling the engine (Spec 0194; read-only by default, add paired `--catalog-source <path>` & `--assets-root <dir>` to enable live editing and Save). |
 | `--asset-build-profile <file>` `[--asset-generation <guid>]` | Points Runtime at a managed asset build profile / generation for live asset rebuild iteration. |
 | `--smoke` / `--measure-edit` / `--measure-frames` / `--measure-drag` / `--measure-overlay` | Headless/measurement harnesses used by CTest and latency verification (Specs 0064–0068). |
+
+### First Edit & Save Walkthrough
+
+1. **Create a scene:** Choose **`File → New scene`** and enter an unused name (e.g., `first_lighting`). The new camera-only scene is written to disk while the window stays on the prior scene.
+2. **Build & open:** Open **`File → Saved Scenes`**, select the scene, click **`Build`** (runs an asset-only `atlantis_asset_catalog` build), and click **`Open Here`** (or **`Open`** for a separate window).
+3. **Edit & verify Undo/Redo:** Add a **Point Light** from Hierarchy's `+` button, change its intensity in Inspector, press `Enter`, then test `Ctrl+Z` / `Ctrl+Y`.
+4. **Save & reload:** Press `Ctrl+S` (**`File → Save`**), rebuild in Saved Scenes, reopen, and verify the saved value persists. (Built-in imported scenes such as stock Bistro stay read-only; use **`File → Save As…`** to create a writable hand-authored copy.)
 
 ---
 
@@ -188,7 +194,7 @@ Trigger a clean single-frame Vulkan RenderDoc `.rdc` capture from the **Capture 
 ### First-Person Playtest (Specs 0162–0163)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/editor/media/playtest.jpg" alt="First-person Playtest inside Atlantis Windows Editor" width="840"/>
+  <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/0162/s3-storefront-walk-after.jpg" alt="First-person Playtest inside Atlantis Windows Editor" width="840"/>
 </p>
 
 Click **Play** in the toolbar to walk through the applied scene in first person inside the embedded viewport. Playtest uses a dedicated hosted play view (`control.playtestView`) tied to the active connection and settled present confirmation, leaving your authoring document and undo/redo history completely untouched when you click **Stop**.
@@ -204,6 +210,14 @@ Atlantis intentionally keeps four operations distinct so you always know what is
 3. **Save (`authoring.saveIfCurrent`)** — Writes a hand-authored `.scene` file atomically to disk, guarded by document ID + revision. (For imported scenes like Bistro, use **Save As** to create a writable hand-authored copy.)
 4. **Build / Switch Scene** — Rebuilds cooked assets or switches to another saved scene in the same window without losing unsaved work.
 5. **Crash Recovery** — After an unexpected exit, the Editor detects pending recovery copies and lets you preview, restore, or discard them explicitly.
+
+### Troubleshooting & Recovery
+
+- **Apply failed and the viewport still shows old objects:** Inspect the error in the red status-bar failure pill (**Details**) or **`Window → Tasks & Issues`**, fix or Undo the offending reference/field, then click **`Retry Apply`** (toolbar or status bar). Committed nodes stay intact.
+- **Request outcome is unknown:** Copy diagnostics and inspect the target scene/catalog files to verify whether the prior request settled before retrying, avoiding duplicate creations.
+- **Scene switch failed or requires another Build:** Check the invalidation reason and build log in **Saved Scenes**; rebuild whenever scene source, asset inputs, or runtime binaries change. Your previous document remains editable on launch failure.
+- **Recovery copy appears after an unexpected exit:** Preview the recovery copy and check scene name and revision before restoring, then run Apply and Save. If the formal source changed externally, inspect the external file before discarding recovery.
+- **Imported asset succeeded but Assets still shows older content:** Check **`Tasks & Issues`** for the published generation and restart into that generation to activate it (publication and activation are intentionally distinct).
 
 ---
 
