@@ -4,7 +4,7 @@
   <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/assets/branding/Atlantis_Logo.png" alt="Atlantis logo" width="220"/>
 </p>
 
-**Atlantis** is a C++20 real-time Vulkan rendering engine and scene-authoring platform targeting **Windows** and **Android**. Built around strict module boundaries, a backend-agnostic RHI, a RenderGraph-driven HDR pipeline, and a uniform client protocol (`atlantis.remote/1`), Atlantis lets users author scenes in a native-feeling Windows Editor and automate the same engine surfaces through the CLI, C++ and C# SDKs, or MCP.
+**Atlantis** is an open-source C++20 real-time 3D game and rendering engine targeting **Windows** (primary) and **Android** (secondary mobile). Built around strict module boundaries, a backend-agnostic RHI (Vulkan), a RenderGraph-driven HDR pipeline, and a uniform client protocol (`atlantis.remote/1`), Atlantis lets independent developers author and ship 3D games in a native-feeling Windows Editor and lets AI agents operate the same engine surfaces through the CLI, C++ and C# SDKs, or MCP. See the [Project Blueprint](https://github.com/slmao/Atlantis/blob/main/docs/project-blueprint.md) for the three-phase roadmap (`Phase 01` Complete Open-Source 3D Game Engine → `Phase 02` AI Authoring & Playtest → `Phase 03` Interactive Generative World).
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/editor_workspace.png" alt="Atlantis Windows Editor displaying the Amazon Bistro scene rendered with Vulkan Deferred" width="960"/>
@@ -30,8 +30,8 @@
 |---|---|---|
 | **Windows (x64)** | **Primary — Shipped** | Vulkan (`VK_KHR_win32_surface`), full native build, Forward + opt-in Deferred, Windows Editor, CLI, C++/C# SDKs, MCP server, benchmarks & performance gate. |
 | **Android** | **Primary — Shipped** | Vulkan (`VK_KHR_android_surface`), native NDK build (`android/gradlew assembleDebug`), Forward path; packages host-cooked shaders and assets from a prior Windows build. |
-| **iOS** | **Future — Not Started** | Architecture reserves `Platform` and `RHI` boundaries; graphics path (MoltenVK vs. native Metal) is intentionally undecided. |
-| **Linux / macOS** | **Non-Target** | Explicitly out of scope for Atlantis; no Linux/macOS targets, WSI paths, or CI jobs exist. |
+| **iOS** | **Future — Not Started** | Architecture reserves `Platform` and `RHI` boundaries; graphics path (MoltenVK vs. native Metal) is intentionally undecided; three-assembly managed C# split preserves `.NET for iOS` Mono AOT + Interpreter hot-update viability ([ADR 0243](https://github.com/slmao/Atlantis/blob/main/docs/adr/0243-three-phase-game-engine-blueprint-and-managed-csharp-host-direction.md)). |
+| **Linux / macOS** | **Excluded in Phase 01** | Linux is excluded from Phase 01 source, build, and CI scope; any future Linux headless-CI support is deferred to an explicit Phase 02 governance review. |
 
 ---
 
@@ -48,6 +48,6 @@
 | **[Remote Protocol & SDKs](Remote-Protocol-and-SDKs)** | `atlantis.remote/1` JSON-lines wire protocol, session discovery, C++ Gameplay SDK, and zero-NuGet C# SDK with runnable examples. |
 | **[MCP Server](MCP-Server)** | Building and running `atlantis-mcp` over stdio, MCP client configuration, exact/composed/event tool catalog, and mandatory failure-settlement & apply-tracking workflow. |
 | **[Testing, Profiling & Performance](Testing-Profiling-and-Performance)** | CTest labels, Vulkan validation, image regression goldens, Tracy & RenderDoc GPU markers / frame capture (Spec 0192), `--benchmark`, and `--gate` performance contract. |
-| **[Development Workflow](Development-Workflow)** | `AGENTS.md` Spec → Plan → ADR → Human Review → Implementation → PR governance, doc authority map, Git conventions, and Spec registry overview (0001–0192). |
+| **[Development Workflow](Development-Workflow)** | `AGENTS.md` Spec → Plan → ADR → Human Review → Implementation → PR governance, doc authority map, Git conventions, and Spec registry overview (0001–0202). |
 
 > **Note on Document Authority**: This Wiki is a curated, navigable synthesis of Atlantis's as-built capabilities. Authoritative specifications, ADRs, and governance rules live in the main repository under [`docs/specs/`](https://github.com/slmao/Atlantis/tree/main/docs/specs), [`docs/adr/`](https://github.com/slmao/Atlantis/tree/main/docs/adr), [`docs/architecture/`](https://github.com/slmao/Atlantis/tree/main/docs/architecture), and [`AGENTS.md`](https://github.com/slmao/Atlantis/blob/main/AGENTS.md). Where the Wiki and the repository source or accepted records ever diverge, the repository code and authoritative records win.
