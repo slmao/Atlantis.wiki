@@ -3,9 +3,9 @@
 Atlantis renders every frame — windowed (Windows/Android) and headless — through an HDR (`Rgba16Float`) **RenderGraph** on Vulkan dynamic rendering (no `VkRenderPass`/`VkFramebuffer`). Shaders are authored in **Slang** (`shaders/`) and compiled offline into validated **SPIR-V** (`slangc` + mandatory `spirv-val`) with declarative `shader_manifest.json` metadata.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/bistro_finale.png" alt="Amazon Bistro rendered in Atlantis with PBR, 60+ point lights, height fog, and bloom" width="900"/>
+  <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/bistro/bistro_exterior_corner.webp" alt="Amazon Bistro exterior corner overlook rendered live in Atlantis Vulkan Deferred" width="920"/>
 </p>
-<p align="center"><em>Amazon Lumberyard Bistro night scene in Atlantis: PBR materials, ~60 point lights, emissive signage, height fog, and HDR bloom.</em></p>
+<p align="center"><em>Amazon Lumberyard Bistro rendered live in Atlantis (Vulkan Deferred, 1920×1080): Burley/Smith-Joint GGX PBR, IBL v3, 4-cascade CSM (5×5 Tent PCF), Full-Res Temporal GTAO, Multi-Bounce Temporal SSGI, Perceptual TAA, HDR Bloom, and 3D Look LUT.</em></p>
 
 ---
 
@@ -43,25 +43,30 @@ flowchart LR
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/0183/locked-full.jpg" alt="Windows Deferred rendering with single-pane planar reflection on Bistro storefront glass" width="460"/><br/>
-      <em><strong>Windows Deferred + Planar Reflection</strong> (Spec 0183)</em>
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/bistro/bistro_exterior_vespa.webp" alt="Amazon Bistro blue Vespa rendered in Atlantis Vulkan Deferred" width="460"/><br/>
+      <em><strong>PBR Materials, IBL v3 &amp; 4-Cascade CSM</strong> — 5×5 Tent PCF &amp; Receiver-Plane Depth Bias</em>
     </td>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/0180/regions.gif" alt="Animated TAA temporal stabilization comparison" width="460"/><br/>
-      <em><strong>Temporal Antialiasing (Animated)</strong> — Perceptual variance stability</em>
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/bistro/bistro_exterior_arcade.webp" alt="Amazon Bistro sunlit terrace arcade rendered in Atlantis Vulkan Deferred" width="460"/><br/>
+      <em><strong>Full-Res Temporal GTAO &amp; Multi-Bounce SSGI</strong> — Contact AO, indirect bounce &amp; Perceptual TAA</em>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/0171/comparisons.jpg" alt="Screen-Space Diffuse GI (SSGI) comparison" width="460"/><br/>
-      <em><strong>Screen-Space Diffuse GI (SSGI)</strong> — Indirect bounce lighting</em>
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/bistro/bistro_interior_bar.webp" alt="Amazon Bistro interior bar rendered in Atlantis Vulkan Deferred" width="460"/><br/>
+      <em><strong>Multi-Light Interior &amp; Physical Glass</strong> — Premultiplied-alpha transparency &amp; HDR Bloom</em>
     </td>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/0173/01-full.jpg" alt="Far Depth of Field on Amazon Bistro" width="460"/><br/>
-      <em><strong>Far Depth of Field (DoF)</strong> — Post-TAA opaque gather</em>
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/bistro/bistro_interior_dining.webp" alt="Amazon Bistro interior dining hall rendered in Atlantis Vulkan Deferred" width="460"/><br/>
+      <em><strong>Interior Shading &amp; Output Transform</strong> — Exposure, Reinhard, Lens &amp; 3D Look LUT</em>
     </td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/bistro/bistro_unity_comparison.webp" alt="Equal-exposure live comparison of Unity 6.3 LTS HDRP and Atlantis Vulkan Deferred on Exterior and Interior Bistro" width="920"/>
+</p>
+<p align="center"><em><strong>Reference Parity vs. Unity 6.3 LTS HDRP (Spec 0248 Baseline)</strong> — Equal-exposure live captures (<code>dEV = 0</code>, zero shader overrides): 5-view mean MAE <code>7.30 / 255</code> (Interior mean <code>4.93 / 255</code>) and live GTAO correlation <code>0.955–0.985</code>.</em></p>
 
 ---
 

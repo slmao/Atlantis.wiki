@@ -125,10 +125,6 @@ cmake --build build-editor --config Release
 
 ### First-Person Playtest
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/0162/s3-storefront-walk-after.jpg" alt="First-person Playtest inside Atlantis Windows Editor" width="820"/>
-</p>
-
 Click **Play** to walk the applied scene in first person (`control.playtestView`), or run an isolated standalone game Playtest under `--project`. Stopping Playtest leaves authoring documents, unsaved UI drafts, and Undo/Redo history completely untouched.
 
 ---

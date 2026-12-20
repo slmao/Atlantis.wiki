@@ -9,6 +9,16 @@
 <table>
   <tr>
     <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/bistro/bistro_exterior_corner.webp" alt="Amazon Bistro exterior corner overlook rendered live in Atlantis Vulkan Deferred" width="460"/><br/>
+      <em><strong>Vulkan Deferred — Exterior Bistro</strong> — 4-Cascade CSM, IBL v3, Temporal GTAO &amp; TAA (<a href="Rendering-Features">Guide</a>)</em>
+    </td>
+    <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/bistro/bistro_interior_bar.webp" alt="Amazon Bistro interior bar rendered live in Atlantis Vulkan Deferred" width="460"/><br/>
+      <em><strong>Vulkan Deferred — Interior Bistro</strong> — Multi-Light PBR, Physical Glass &amp; HDR Bloom (<a href="Rendering-Features">Guide</a>)</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
       <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/editor_workspace.png" alt="Atlantis Windows Scene Editor running Bistro on Vulkan Deferred" width="460"/><br/>
       <em><strong>Windows Scene Editor</strong> — Vulkan Deferred Bistro workspace (<a href="Windows-Editor">Guide</a>)</em>
     </td>
