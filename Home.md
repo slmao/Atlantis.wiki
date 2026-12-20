@@ -1,26 +1,43 @@
 # Atlantis
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/assets/branding/Atlantis_Logo.png" alt="Atlantis logo" width="220"/>
+  <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/assets/branding/Atlantis_Logo.png" alt="Atlantis logo" width="210"/>
 </p>
 
-**Atlantis** is an open-source C++20 real-time 3D game and rendering engine targeting **Windows** (primary) and **Android** (secondary mobile). Built around strict module boundaries, a backend-agnostic RHI (Vulkan), a RenderGraph-driven HDR pipeline, and a uniform client protocol (`atlantis.remote/1`), Atlantis lets independent developers author and ship 3D games in a native-feeling Windows Editor and lets AI agents operate the same engine surfaces through the CLI, C++ and C# SDKs, or MCP. See the [Project Blueprint](https://github.com/slmao/Atlantis/blob/main/docs/project-blueprint.md) for the three-phase roadmap (`Phase 01` Complete Open-Source 3D Game Engine → `Phase 02` AI Authoring & Playtest → `Phase 03` Interactive Generative World).
+**Atlantis** is an open-source **C++20 + .NET 10** real-time 3D game and rendering engine targeting **Windows** (primary) and **Android** (primary mobile). Built around enforced module boundaries, a Vulkan-only RenderGraph HDR pipeline, a local managed C# gameplay host (`atlantis_runtime_capi`), a declarative zero-allocation **UI System**, and machine-operable protocols (`atlantis.remote/1` & `atlantis.ui_authoring/1`), Atlantis lets developers and AI agents build, inspect, and ship 3D games end to end. See the [Project Blueprint](https://github.com/slmao/Atlantis/blob/main/docs/project-blueprint.md) for the three-phase roadmap (`Phase 01` Complete 3D Game Engine → `Phase 02` AI Authoring & Playtest → `Phase 03` Interactive Generative World).
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/editor_workspace.png" alt="Atlantis Windows Editor displaying the Amazon Bistro scene rendered with Vulkan Deferred" width="960"/>
-</p>
-
-<p align="center"><em>Atlantis Windows Editor (Specs 0184 &amp; 0201 polished UI) running the Amazon Lumberyard Bistro reference scene on Vulkan Deferred.</em></p>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/editor_workspace.png" alt="Atlantis Windows Scene Editor running Bistro on Vulkan Deferred" width="460"/><br/>
+      <em><strong>Windows Scene Editor</strong> — Vulkan Deferred Bistro workspace (<a href="Windows-Editor">Guide</a>)</em>
+    </td>
+    <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/ui/demo_m71_part_drag.webp" alt="Studio UI Editor live pointer drag on race/timer component part" width="460"/><br/>
+      <em><strong>Studio UI Editor (Animated)</strong> — M7.1 component part drag &amp; live overrides (<a href="UI-System">Guide</a>)</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/ui/demo_ruins_vulkan.webp" alt="RuinsAdventure live Vulkan 3D game with EN/zh-CN UI" width="460"/><br/>
+      <em><strong>3D C# Game + UI Runtime (Animated)</strong> — Live Vulkan <code>RuinsAdventure</code> (<code>VVL=0</code>)</em>
+    </td>
+    <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/ui/demo_ai_mcp_repair.webp" alt="AI MCP co-editing, selective undo and 800x600 auto-repair" width="460"/><br/>
+      <em><strong>AI MCP Co-Editing (Animated)</strong> — Scoped auto-repair &amp; lock guards (<a href="MCP-Server">Guide</a>)</em>
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## Key Capabilities
 
-- **Modern Vulkan Rendering Pipeline**: Shared RenderGraph architecture for both windowed and headless rendering. Supports Forward rendering (default, Windows & Android) and opt-in **Windows Deferred** rendering (`--render-path deferred`), metallic–roughness PBR (plus Clearcoat, Sheen, and Anisotropy), IBL, visible sky, directional and single-point-light shadows, single-pane planar reflections, SSAO, SSGI, TAA, Far DoF, height fog, HDR bloom, shadow grading, and 3D Look LUT tone mapping.
-- **Deterministic Assets & Authoring–Runtime Separation**: Offline Slang-to-SPIR-V shader compilation (`slangc` + mandatory `spirv-val`), deterministic binary assets (`.amesh`, `.ascene`, `.atex`, `.amat`, `.aenv`) keyed by 128-bit `AssetGuid` / `EntityGuid`, glTF 2.0 import with BC7 mip-chain passthrough, and a formal **Authoring Scene → Bake → Runtime ECS** boundary.
-- **Windows Scene Editor**: Out-of-process .NET 10 Avalonia desktop editor (`Atlantis.Editor`) hosting an embedded Vulkan viewport over `atlantis.remote/1`, with hierarchy/selection workflows, gizmo transforms & surface alignment, glTF import, Prefabs, material/lighting/post-processing workbenches, look comparison, diagnostics, one-click RenderDoc GPU frame capture & auto-open, first-person playtest, and guarded Save/Recovery.
-- **Uniform Machine-Operable Ecosystem**: Every external client — the standalone `atlantis` CLI, the C++ Gameplay SDK, the zero-NuGet C# SDK, the Windows Editor, and the **Atlantis MCP** server (`atlantis-mcp`) — talks through the same `RuntimeConnection`, `RuntimeControl`, `AuthoringConnection`, and `AssetConnection` surfaces without editor-only or agent-only backdoors.
-- **Rigorous Verification & Governance**: Mandatory Vulkan Validation Layers (fatal on warning/error), GPU-independent unit tests, headless PNG image regression testing, Tracy 0.14.1 profiling, RenderDoc GPU markers, and a repeatable hardware-profiled Performance Regression Gate (`atlantis_runtime --gate`).
+- **Modern Vulkan RenderGraph Pipeline**: Shared windowed/headless HDR pipeline supporting Forward (Windows & Android) and opt-in **Windows Deferred**, Burley/Smith-Joint GGX PBR (Clearcoat, Sheen, Anisotropy), 4-cascade CSM `5×5` Tent PCF, Full-Res Temporal GTAO, Deferred Multi-Bounce Temporal SSGI, Perceptual Variance TAA, Far DoF, Planar Reflection, Static Mesh GPU Instancing, GPU Skeletal Skinning, and a batched 2D `UiOverlayPass`.
+- **Managed C# Game Runtime & Standalone CLI**: Local C11 ABI (`atlantis_runtime_capi` v1.11) hosting zero-NuGet `Atlantis.Engine` (source-generated `[AtlantisComponent]`, sparse-set `SystemScheduler`, `EventBus`, `PhysicsWorld`, `AnimationGraph`, `AsyncAssetLoader`, `IPlaytestTrace`) with `atlantis_project` (`create / build / run / test / publish`) for zero-SDK Windows & Android packages.
+- **Declarative Zero-Alloc UI System (`UI-M1`–`UI-M7.1`)**: Pure-managed `Atlantis.Ui.Core` + single-writer OCC `Atlantis.Ui.Authoring`, deterministic SIL OFL 1.1 `.afont` CJK atlases, Release `0 B` font/batch rebuilds, components/slots/themes/controllers/bindings, `O(visible)` virtualized scroll lists, and **Studio UI Editor** (`Atlantis.Editor --ui`).
+- **Windows Scene & UI Editors**: Out-of-process .NET 10 Avalonia desktop workspace (`Atlantis.Editor`) with embedded Vulkan viewport, gizmos & planar handles, Rendering & Post Processing workbench, one-click RenderDoc capture, `--project` Gameplay Schema Inspector, Playtest, and standalone/docked UI authoring.
+- **Uniform Machine-Operable Ecosystem**: Standalone `atlantis` CLI, `Atlantis.Ui.Cli`, C++/C# SDKs, Editor App, and **`atlantis-mcp`** (3D + mode-gated 9-tool `ui.*` preview-by-default tier) share the same audited boundaries with fatal Vulkan Validation Layers and a hardware-profiled Performance Gate.
 
 ---
 
@@ -28,26 +45,28 @@
 
 | Platform | Status | Graphics & Packaging |
 |---|---|---|
-| **Windows (x64)** | **Primary — Shipped** | Vulkan (`VK_KHR_win32_surface`), full native build, Forward + opt-in Deferred, Windows Editor, CLI, C++/C# SDKs, MCP server, benchmarks & performance gate. |
-| **Android** | **Primary — Shipped** | Vulkan (`VK_KHR_android_surface`), native NDK build (`android/gradlew assembleDebug`), Forward path; packages host-cooked shaders and assets from a prior Windows build. |
-| **iOS** | **Future — Not Started** | Architecture reserves `Platform` and `RHI` boundaries; graphics path (MoltenVK vs. native Metal) is intentionally undecided; three-assembly managed C# split preserves `.NET for iOS` Mono AOT + Interpreter hot-update viability ([ADR 0243](https://github.com/slmao/Atlantis/blob/main/docs/adr/0243-three-phase-game-engine-blueprint-and-managed-csharp-host-direction.md)). |
-| **Linux / macOS** | **Excluded in Phase 01** | Linux is excluded from Phase 01 source, build, and CI scope; any future Linux headless-CI support is deferred to an explicit Phase 02 governance review. |
+| **Windows (x64)** | **Primary — Shipped** | Vulkan (`VK_KHR_win32_surface`), Forward + Deferred, Scene & UI Editor, CLI, C++/C# SDKs, MCP server, zero-SDK standalone publish, benchmarks & `--gate`. |
+| **Android (arm64-v8a)** | **Primary — Shipped** | Vulkan (`VK_KHR_android_surface`), Forward path, NDK AAudio, managed `Atlantis.Android` (`net10.0-android`) host, touch/SafeArea, and `atlantis_project publish --target android` APK packaging. |
+| **iOS** | **Future — Not Started** | `Platform`/`RHI` boundaries preserved; MoltenVK vs. Metal undecided; three-assembly C# split keeps `.NET for iOS` Mono AOT + Interpreter viability ([ADR 0243](https://github.com/slmao/Atlantis/blob/main/docs/adr/0243-three-phase-game-engine-blueprint-and-managed-csharp-host-direction.md)). |
+| **Linux / macOS** | **Excluded in Phase 01** | Excluded from Phase 01 source, build, and CI; any future Linux headless-CI support requires an explicit Phase 02 governance review. |
 
 ---
 
 ## Documentation Map
 
-| Guide | What You Will Find |
+| Guide | Focus |
 |---|---|
-| **[Getting Started](Getting-Started)** | Toolchain prerequisites, CMake options, building and launching `atlantis_runtime`, fetching Bistro, building the Windows Editor & MCP host, and Android APK packaging. |
-| **[Engine Architecture](Engine-Architecture)** | Module dependency graph, hard boundaries (`Core` through `Runtime` + managed apps), `Platform`/`Presentation`/`RenderTarget` unification, threading, and Phase 1 constraints. |
-| **[Rendering Features](Rendering-Features)** | RenderGraph HDR flow, Forward vs. Windows Deferred (`--render-path`), PBR materials, shadows, reflections, SSAO/SSGI/TAA/DoF/Fog/Bloom/LUT, overlays, and diagnostics. |
-| **[Assets, World & Authoring](Assets-World-and-Authoring)** | Asset formats & GUID catalog, offline tools (glTF importer, cooker, shader compiler, SDK codegen), schema reflection, Runtime ECS bake, and `AuthoringSession` semantics. |
-| **[Windows Editor](Windows-Editor)** | Redesigned UI & launch flags (`--renderdoc`), viewport navigation & shortcuts, Hierarchy context menu & multi-selection, Inspector Transform reset/scrub/color picker, planar Move gizmos & Snap presets & Drop to Surface, Scene Rendering & Post Processing panel (SSAO/SSGI/TAA/DoF/Fog/Bloom/LUT & Planar Reflection), one-click RenderDoc frame capture & auto-open, glTF import & Prefabs, diagnostics, Playtest, and Commit/Apply/Save/Build. |
-| **[Runtime & CLI Reference](Runtime-and-CLI-Reference)** | Complete `atlantis_runtime` flags, built-in scenes, `atlantis` CLI syntax, JSON envelopes, exit codes, REPL, transactions, and copy-paste automation recipes. |
-| **[Remote Protocol & SDKs](Remote-Protocol-and-SDKs)** | `atlantis.remote/1` JSON-lines wire protocol, session discovery, C++ Gameplay SDK, and zero-NuGet C# SDK with runnable examples. |
-| **[MCP Server](MCP-Server)** | Building and running `atlantis-mcp` over stdio, MCP client configuration, exact/composed/event tool catalog, and mandatory failure-settlement & apply-tracking workflow. |
-| **[Testing, Profiling & Performance](Testing-Profiling-and-Performance)** | CTest labels, Vulkan validation, image regression goldens, Tracy & RenderDoc GPU markers / frame capture (Spec 0192), `--benchmark`, and `--gate` performance contract. |
-| **[Development Workflow](Development-Workflow)** | `AGENTS.md` Spec → Plan → ADR → Human Review → Implementation → PR governance, doc authority map, Git conventions, and Spec registry overview (0001–0202). |
+| **[Getting Started](Getting-Started)** | Prerequisites, CMake flags, building Runtime/Editor/MCP, launching `--ui`, `atlantis_project` games, Bistro, and Android APK packaging. |
+| **[Engine Architecture](Engine-Architecture)** | Module dependency graph (native C++20 + managed .NET 10), hard boundary rules, `RenderTarget` unification, Authoring→Runtime bake, and Phase 1 constraints. |
+| **[Rendering Features](Rendering-Features)** | RenderGraph HDR pipeline, Forward vs. Deferred, PBR/IBL v3, CSM, GTAO, SSGI, TAA, DoF, GPU Instancing, GPU Skinning, and visual comparisons. |
+| **[Assets, World & Authoring](Assets-World-and-Authoring)** | Deterministic binary assets (`.amesh`/`.ascene`/`.atex`/`.amat`/`.aenv`/`.askin`/`.aanim`/`.afont`), offline tools, schema reflection, ECS bake, and `AuthoringSession`. |
+| **[Windows Editor](Windows-Editor)** | Scene Editor UI, `--project` gameplay workflows, shortcuts, gizmos, Rendering & Post Processing panel, RenderDoc capture, Playtest, and recovery. |
+| **[UI System & Studio Editor](UI-System)** | Declarative UI architecture (`M1–M7.1`), Studio Editor (`--ui`) part/slot editing, OFL CJK `.afont`, live Vulkan demos, AI MCP `ui.*` security guards, and `T01–T10` verification. |
+| **[Runtime & CLI Reference](Runtime-and-CLI-Reference)** | `atlantis_runtime`, `atlantis` CLI, `Atlantis.Ui.Cli`, and `atlantis_project` flags, JSON envelopes, exit codes, command groups, and automation recipes. |
+| **[Remote Protocol & SDKs](Remote-Protocol-and-SDKs)** | `atlantis.remote/1` wire protocol, local `atlantis_runtime_capi` v1.11 C# runtime host, `atlantis.ui_authoring/1` loopback, and C++/C# SDK examples. |
+| **[MCP Server](MCP-Server)** | `atlantis-mcp` stdio setup, 3D scene tools, mode-gated 9-tool `ui.*` preview-only tier, live co-editing demo, and mandatory agent settlement rules. |
+| **[Testing, Profiling & Performance](Testing-Profiling-and-Performance)** | CTest labels, fatal VVL policy, image regression goldens, Release `0 B` UI/gameplay benchmarks, Tracy 0.14.1, RenderDoc markers, and `--gate`. |
+| **[Development Workflow](Development-Workflow)** | `AGENTS.md` Spec → ADR → Plan → Human Review → PR governance, doc authority map, coding conventions, and Specs `0001–0252` milestone history. |
 
-> **Note on Document Authority**: This Wiki is a curated, navigable synthesis of Atlantis's as-built capabilities. Authoritative specifications, ADRs, and governance rules live in the main repository under [`docs/specs/`](https://github.com/slmao/Atlantis/tree/main/docs/specs), [`docs/adr/`](https://github.com/slmao/Atlantis/tree/main/docs/adr), [`docs/architecture/`](https://github.com/slmao/Atlantis/tree/main/docs/architecture), and [`AGENTS.md`](https://github.com/slmao/Atlantis/blob/main/AGENTS.md). Where the Wiki and the repository source or accepted records ever diverge, the repository code and authoritative records win.
+> [!NOTE]
+> This Wiki is a curated guide to Atlantis's as-built capabilities. Authoritative specs, ADRs, and rules live in [`docs/specs/`](https://github.com/slmao/Atlantis/tree/main/docs/specs), [`docs/adr/`](https://github.com/slmao/Atlantis/tree/main/docs/adr), and [`AGENTS.md`](https://github.com/slmao/Atlantis/blob/main/AGENTS.md); if they ever differ, the repository wins.

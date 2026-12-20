@@ -1,111 +1,82 @@
 # Testing, Profiling & Performance
 
-Verification in Atlantis is layered and explicit: fast GPU-independent tests catch architecture, schema, and codec regressions; fatal Vulkan Validation Layers guard every GPU call; headless PNG goldens catch visual regressions; and a repeatable hardware-profiled Performance Contract catches frame-path regressions.
+Verification in Atlantis is layered and non-optional: fast CPU boundary/unit suites, fatal Vulkan Validation Layers on every GPU run, deterministic headless PNG goldens, Release `0 B` allocation benchmarks, and a CPU-pinned Performance Regression Gate (`--gate`).
+
+```mermaid
+flowchart TB
+    L4["4. Hardware-Profiled Performance Gate (--gate + Release 0 B Benchmarks)"]
+    L3["3. Live Vulkan GPU, Headless PNG Goldens & Zero-SDK Standalone Replay (VVL=0)"]
+    L2["2. Out-of-Process Integration: Editor App, Studio UI Drag, CLI & MCP stdio"]
+    L1["1. Fast CPU Unit, Schema, Codec, UI Core/Authoring & Boundary/NuGet Policy Suites"]
+    L1 --> L2 --> L3 --> L4
+```
 
 ---
 
-## 1. Test Suites & CTest Labels
+## 1. CTest Suites & Automated Guards
 
-Atlantis uses **Catch2 v3** for native tests and dedicated managed runners for C#, Editor App, and MCP tests. Always pass explicit CTest label filters rather than a bare `ctest`:
+Always pass explicit CTest label or regex filters rather than a bare `ctest`:
 
-| Command | What It Runs | Requirements |
+| Command | Scope | Requirements |
 |---|---|---|
-| `ctest --test-dir build -C Debug -LE gpu --output-on-failure` | All GPU-independent unit, boundary, schema, codec, authoring, CLI, and tool tests (excluding `gpu`-labeled suites). | None (CPU only; Windows smoke tests create a lightweight Win32 window). |
-| `ctest --test-dir build -C Debug -L gpu --output-on-failure` | Vulkan presentation, frame execution, headless rendering, image regression goldens, live two-process CLI/Remote/SDK/Editor/MCP GPU integration tests. | Vulkan-capable Windows GPU; `tests/image_regression/current_environment.sidecar.txt` populated for golden checks. |
-| `ctest --test-dir build-editor -C Release -L editor_app --output-on-failure` | Editor App package policy, C# model conformance vectors, headless smoke, and live default/Bistro integration. | Built with `-DATLANTIS_BUILD_EDITOR_APP=ON`. |
-| `ctest --test-dir build-mcp -C Release -L mcp --output-on-failure` | MCP tool mappings, composition, events, captures, package policy, and live stdio integration. | Built with `-DATLANTIS_BUILD_MCP=ON`. |
+| `ctest --test-dir build -C Debug -LE gpu --output-on-failure` | All CPU-only unit, boundary, schema, codec, UI (`csharp: ui-*`), authoring, CLI, and tool tests. | CPU only. |
+| `ctest --test-dir build -C Debug -L gpu --output-on-failure` | Vulkan frame execution, headless PNG goldens, GPU instancing/skinning, live `live-ui-batches`, `ruins-adventure-live`, `timed-racing-live`, and 2-process Remote/Editor/MCP tests. | Vulkan Windows GPU (`VVL = 0` fatal). |
+| `ctest --test-dir build -C Debug -R "^(csharp: rules\|csharp: ui-\|csharp: engine (ui-\|live-ui-batches\|ruins-adventure\|timed-racing))"` | Focused **UI System** gate (rules, 9 `ui-*` suites including `UiM71HardeningTests`, 6 headless + 3 live Vulkan GPU suites). | Vulkan GPU for the 3 live suites. |
+| `ctest --test-dir build-editor -C Release -L editor_app --output-on-failure` | Editor package policy, `UiEditorTests` & camera conformance (`1510/1510`), headless smoke, and live scene integration. | `-DATLANTIS_BUILD_EDITOR_APP=ON`. |
+| `ctest --test-dir build-mcp -C Release -L mcp --output-on-failure` | MCP 3D tool mappings (`2833/2833`), UI authoring tools (`44/44`), package policy, and live stdio integration. | `-DATLANTIS_BUILD_MCP=ON`. |
 
-### Module Boundary & Staleness Guards
+### Enforced Invariant Tests
 
-Several automated tests enforce architectural invariants on every run:
-- **Include-Scanning Boundary Tests**: Verify `AssetSystem`, `World`, `CLI`, `Authoring`, `Remote`, `Editor`, and `Gameplay SDK` never include forbidden module or OS headers.
-- **Codegen & Conformance Staleness Tests**: Fail if `worldSchema()` / `assetSystemSchema()` diverge from committed `generated/world.h` or `Generated/World.g.cs`, or if C++ and C# `atlantis.remote/1` codecs diverge from `codec_vectors.jsonl`.
-- **NuGet Package Policy Tests**: Enforce zero NuGet packages in `Atlantis.Gameplay`, and strictly pinned allow-lists + locked restore in `src/editor_app/` and `src/mcp/`.
-
----
-
-## 2. Vulkan Validation Layers (Fatal Policy)
-
-- Validation Layers are **always enabled** in debug builds and on all GPU-touching tests.
-- Any validation **WARNING** or **ERROR** aborts the process (`src/vulkan_backend/src/validation.cpp`) — a clean exit is itself the validation-clean proof.
-- No PR merges with validation warnings or errors on any GPU path.
+- **Include-Scanning Boundaries**: Verifies `AssetSystem`, `World`, `Renderer`, `CLI`, `Authoring`, `Remote`, `Editor`, and `Gameplay SDK` never include forbidden module or OS headers.
+- **Codegen, Codec & C# Rules (`csharp: rules`)**: Verifies committed C++/C# generated headers and `codec_vectors.jsonl` stay fresh, enforces **zero NuGet** & quarantined interop in `src/csharp/`, `eol=lf`, and locked package allow-lists in `src/editor_app/` and `src/mcp/`.
+- **Fatal Vulkan Validation Layers**: Enabled on every debug build and GPU test; any validation **WARNING** or **ERROR** aborts the process (`src/vulkan_backend/src/validation.cpp`).
 
 ---
 
-## 3. Headless Image Regression Testing
+## 2. Headless Image Regression & Release Allocation Benchmarks
 
-Implemented in [Spec 0011](https://github.com/slmao/Atlantis/blob/main/docs/specs/0011-image-regression-testing-foundation.md) (`tests/image_regression/`):
-
-- Renders scenes headlessly through the shared `OffscreenTarget` → `RenderTarget` → `Renderer` stack (no swapchain/window) and compares readback pixels against committed PNG goldens.
-- **Reference Environment**: AMD Radeon RX 7900 XT Windows desktop (one golden set; no per-vendor golden forks). Copy `tests/image_regression/current_environment.sidecar.txt.example` to `current_environment.sidecar.txt` (git-ignored) before running locally.
-- **Golden Regeneration Governance** ([ADR-0042](https://github.com/slmao/Atlantis/blob/main/docs/adr/0042-image-regression-testing-comparison-methodology-and-test-ownership-boundary.md)): Goldens are regenerated only via the standalone, non-CTest `golden_generator` tool against a clean tree, reviewed by a human, and explicitly categorized in the PR (intentional rendering change, reference-environment change, or approved rebaseline).
+- **Headless PNG Goldens (`tests/image_regression/`, Spec 0011)**: Renders through the shared `OffscreenTarget → RenderTarget → Renderer` stack against committed reference goldens (AMD Radeon RX 7900 XT Windows baseline; copy `current_environment.sidecar.txt.example` → `current_environment.sidecar.txt`). Goldens regenerate only via standalone `golden_generator` with explicit human PR review ([ADR-0042](https://github.com/slmao/Atlantis/blob/main/docs/adr/0042-image-regression-testing-comparison-methodology-and-test-ownership-boundary.md)).
+- **Release `0 B` UI & Gameplay Benchmarks**:
+  - **UI Font/Batch Zero-Alloc (Spec 0252 `C5`)**: `Atlantis.Engine.Tests.dll ui-m7-runtime` in **Release** verifies `0 B` managed heap allocation across 1,000 forced `UiBatchBuilder` rebuilds with real OFL `.afont` atlases (after 200 warmup) + 200-reload 0 GPU handle leaks.
+  - **Gameplay Scale Stress & Profiling (Specs 0225, 0231, 0233)**: Deterministic `gameplay-bench` (1K–100K entities, 10K events/triggers, `0 B/tick` queries/EventBus), opt-in per-system `GameplayProfiler` (`atlantis.gameplay_profile/1`), and `IPlaytestTrace` (`atlantis.playtest_trace/1`).
 
 ---
 
-## 4. Profiling, RenderDoc Markers & Tracy 0.14.1
+## 3. Profiling, RenderDoc & Tracy 0.14.1
 
 Operator guide: [`docs/process/profiling.md`](https://github.com/slmao/Atlantis/blob/main/docs/process/profiling.md).
 
-### Build Switches
-
 ```powershell
-# Profiling build with Tracy 0.14.1 enabled (live visualization)
-cmake -S . -B build-prof -DATLANTIS_PROFILING=ON
-cmake --build build-prof --config Release
+# Live Tracy 0.14.1 profiling build
+cmake -S . -B build-prof -DATLANTIS_PROFILING=ON && cmake --build build-prof --config Release
 
-# Profiling build WITHOUT Tracy (required for Performance Contract --gate)
-cmake -S . -B build-prof -DATLANTIS_PROFILING=ON -DATLANTIS_PROFILING_TRACY=OFF
-cmake --build build-prof --config Release
+# Performance-gate build (Tracy OFF)
+cmake -S . -B build-prof -DATLANTIS_PROFILING=ON -DATLANTIS_PROFILING_TRACY=OFF && cmake --build build-prof --config Release
 ```
 
-- **Instrumentation Macros (`atlantis/profile.h`)**: `ATL_PROFILE_FRAME()`, `ATL_PROFILE_SCOPE(name)`, `ATL_PROFILE_SCOPE_DYNAMIC(view)`, `ATL_PROFILE_GPU_SCOPE(cmd, name)`, `ATL_PROFILE_VALUE` / `ATL_PROFILE_ADD`. When `ATLANTIS_PROFILING=OFF`, every macro expands to `((void)0)` without evaluating arguments — never place side effects inside a macro argument.
-- **RenderDoc GPU Markers (`ATLANTIS_GPU_MARKERS`, default `ON` on Windows)**: Names Vulkan objects and labels every RenderGraph pass via `VK_EXT_debug_utils`, independent of profiling.
-- **RenderDoc In-Application Frame Capture (Spec 0192 / [ADR 0233](https://github.com/slmao/Atlantis/blob/main/docs/adr/0233-runtime-renderdoc-capture-control-and-boundary.md))**: `atlantis_runtime` includes an executable-private, zero-link Windows RenderDoc bridge (`src/runtime/renderdoc_capture.*`, never linked into `atlantis_runtime_host` and adding zero RHI/Vulkan Backend coupling). When `atlantis_runtime` runs with `ENABLE_VULKAN_RENDERDOC_CAPTURE=1` (on demand from the Windows Editor viewport button, via `Atlantis.Editor --renderdoc`, or manually for CLI), it resolves `renderdoc.dll` dynamically via `GetModuleHandleW` + `RENDERDOC_GetAPI`, suppresses RenderDoc's in-viewport HUD (`MaskOverlayBits(0, 0)`), and exposes frame-parked single-frame capture via `control.captureRenderDoc` / `atlantis runtime capture-renderdoc` (defaulting to clean scene output without viewport overlays). Normal runs and `--gate` benchmarks do not load `renderdoc.dll` and pay zero overhead.
-- **Tracy 0.14.1**: Pinned client release fetched only when `ATLANTIS_PROFILING=ON` and `ATLANTIS_PROFILING_TRACY=ON`, loopback-only; connect with the matching **Tracy 0.14.1** viewer while running `atlantis_runtime --scene bistro`.
-
-### Running a Standalone Benchmark (`--benchmark`)
-
-Always measure in **Release**:
-
-```powershell
-.\build-prof\src\runtime\Release\atlantis_runtime.exe `
-  --benchmark bistro --warmup 120 --frames 300 --resolution 1920x1080 --json
-```
-
-Supports `--variant baseline|no-point-lights|no-fog|no-bloom`, `--render-path forward|deferred`, `--output <path>`, `--baseline <path>`, `--series`, `--gpu-timing=on|off`, `--warmup-seconds <s>`, and `--pin-process on|off`. Outputs an `atlantis.benchmark/1` JSON document with `avg`, `p50`, `p95`, `p99`, `min`, `max` for `frame_ms`, `cpu_active_ms`, `gpu_busy_ms`, `wait_previous_gpu_ms`, per-zone/pass timings, and deterministic counters (`draw_calls`, `descriptor_writes`, etc.).
+- **`ATL_PROFILE_*` Macros**: Expand to `((void)0)` without evaluating arguments when `ATLANTIS_PROFILING=OFF`.
+- **RenderDoc Markers & One-Click Capture (Spec 0192 / [ADR 0233](https://github.com/slmao/Atlantis/blob/main/docs/adr/0233-runtime-renderdoc-capture-control-and-boundary.md))**: `ATLANTIS_GPU_MARKERS` labels every Vulkan object and RenderGraph pass; `ENABLE_VULKAN_RENDERDOC_CAPTURE=1` (zero overhead when off) enables frame-parked `.rdc` capture via `control.captureRenderDoc` and the Editor toolbar button.
+- **Standalone `--benchmark` (Release)**: `atlantis_runtime --benchmark bistro --warmup 120 --frames 300 --resolution 1920x1080 --json` emits `atlantis.benchmark/1` (`avg/p50/p95/p99` CPU/GPU timings + deterministic draw/descriptor counters).
 
 ---
 
-## 5. Performance Contract & Regression Gate (`--gate`)
+## 4. Performance Contract & Regression Gate (`--gate`)
 
-Operator guide: [`docs/process/performance-contract.md`](https://github.com/slmao/Atlantis/blob/main/docs/process/performance-contract.md) (Spec 0060 / ADR-0118 & ADR-0119).
-
-### Checking Applicability for a PR
-
-Check whether a branch touches the frame path ([`tests/performance/applicability.txt`](https://github.com/slmao/Atlantis/blob/main/tests/performance/applicability.txt)):
+Operator guide: [`docs/process/performance-contract.md`](https://github.com/slmao/Atlantis/blob/main/docs/process/performance-contract.md) (Spec 0060).
 
 ```powershell
+# 1. Check whether changed paths touch the gated frame path
 git diff --name-only origin/main... | .\build-prof\src\runtime\Release\atlantis_runtime.exe --gate --applies
-```
 
-### Running the Gate
-
-Build in **Release** with **`ATLANTIS_PROFILING=ON` and `ATLANTIS_PROFILING_TRACY=OFF`** from a clean checkout, on **mains power** (battery power exits `3`), and run:
-
-```powershell
+# 2. Run the full gate (Release, TRACY=OFF, clean checkout, mains power)
 .\build-prof\src\runtime\Release\atlantis_runtime.exe --gate --json
 ```
 
-The gate waits for machine idle, runs a 60 s preheat followed by five independent, CPU-pinned `--benchmark` child processes (pinned to one fixed logical processor with power throttling disabled and high priority), and compares against the hardware-profile baseline under `tests/performance/baselines/<profile>/`.
+The gate waits for idle, runs a 60 s preheat + 5 CPU-pinned `--benchmark` child processes, and validates against `tests/performance/baselines/<profile>/`:
 
-### Gate Verdicts & Exit Codes
-
-| Exit Code | `verdict` | Meaning |
+| Exit Code | Verdict | Meaning |
 |---|---|---|
-| `0` | `pass` | No gated metric regressed beyond tolerance (counters must never grow; CPU/GPU compared against baseline noise band in `tests/performance/gate_policy.json`). |
-| `4` | `fail` | One or more gated metrics regressed (`summary.regressed` lists each culprit). |
-| `5` | `incomparable` | No matching baseline for this hardware/driver/scene/build/pinning configuration (not a pass). |
-| `5` | `inconclusive` | Machine noise exceeded baseline dispersion or the GPU canary (`--canary`) detected a shifted GPU clock/power state. |
-| `1` / `2` / `3` | — | Usage/policy error (`1`), benchmark child crash/timeout (`2`), or unsupported build / battery power / absent scene (`3`). |
-
-> **Baseline Governance**: Committed baselines under `tests/performance/baselines/` are updated only via a dedicated, human-reviewed PR (`--gate --record --record-to <dir> --reason-category <1-4> --reason "<why>"`). Policy bounds in `gate_policy.json` are never relaxed to force a gate to pass.
+| `0` | `pass` | Zero gated counter growth; CPU/GPU within `gate_policy.json` band. |
+| `4` | `fail` | Regression detected (`summary.regressed` lists culprits). |
+| `5` | `incomparable` / `inconclusive` | Missing matching baseline, excessive machine noise, or GPU canary clock shift (not a pass). |
+| `1` / `2` / `3` | — | Usage/policy error (`1`), child crash/timeout (`2`), or battery power/unsupported build (`3`). |

@@ -1,11 +1,11 @@
 # Rendering Features
 
-Atlantis renders every frame — windowed (Windows/Android) and headless — through an HDR (`Rgba16Float`) **RenderGraph** built on Vulkan dynamic rendering (no `VkRenderPass` / `VkFramebuffer` anywhere). Shaders are authored in **Slang** (`shaders/`) and compiled at build time into validated **SPIR-V** (`slangc` + mandatory `spirv-val`).
+Atlantis renders every frame — windowed (Windows/Android) and headless — through an HDR (`Rgba16Float`) **RenderGraph** on Vulkan dynamic rendering (no `VkRenderPass`/`VkFramebuffer`). Shaders are authored in **Slang** (`shaders/`) and compiled offline into validated **SPIR-V** (`slangc` + mandatory `spirv-val`) with declarative `shader_manifest.json` metadata.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/bistro_finale.png" alt="Amazon Bistro rendered in Atlantis with PBR, 60+ point lights, height fog, and bloom" width="900"/>
 </p>
-<p align="center"><em>Amazon Lumberyard Bistro street-at-night scene in Atlantis featuring PBR materials, ~60 point lights, emissive signage, height fog, and HDR bloom.</em></p>
+<p align="center"><em>Amazon Lumberyard Bistro night scene in Atlantis: PBR materials, ~60 point lights, emissive signage, height fog, and HDR bloom.</em></p>
 
 ---
 
@@ -13,120 +13,89 @@ Atlantis renders every frame — windowed (Windows/Android) and headless — thr
 
 ```mermaid
 flowchart LR
-    Shadow["Shadow Passes<br/>(Directional + optional<br/>Single Point Light)"] --> PlanRef["Optional Single-Pane<br/>Planar Reflection"]
-    PlanRef --> Opaque["Opaque Pass<br/>(Forward or Windows<br/>Deferred G-Buffer + Resolve)"]
-    Opaque --> AO["Optional SSAO<br/>(from sampled depth)"]
-    AO --> SSGI["Optional Screen-Space<br/>Diffuse GI (SSGI)"]
-    SSGI --> TAA["Optional Camera TAA<br/>(Temporal Antialiasing)"]
-    TAA --> DoF["Optional Far<br/>Depth of Field"]
-    DoF --> SkyTrans["Visible Sky &<br/>Back-to-Front Blend<br/>Transparency"]
-    SkyTrans --> Bloom["Optional 6-Level<br/>HDR Bloom Chain"]
-    Bloom --> ToneMap["Output Transform<br/>(Exposure · Reinhard ·<br/>Shadow Grade · 3D LUT · sRGB)"]
-    ToneMap --> Overlay["Optional Viewport Overlay<br/>(Selection Outline + Gizmos)<br/>& In-Process Debug UI"]
+    Shadow["Shadow Passes<br/>4-Cascade CSM (5×5 Tent PCF)<br/>+ Single Point Shadow"] --> PlanRef["Optional Single-Pane<br/>Planar Reflection"]
+    PlanRef --> Opaque["Opaque Pass<br/>Forward or Windows Deferred<br/>GPU Instancing + GPU Skinning"]
+    Opaque --> AO["Optional Temporal GTAO<br/>(Full-Res on Deferred)"]
+    AO --> SSGI["Optional Temporal SSGI<br/>(Multi-Bounce History)"]
+    SSGI --> TAA["Optional Perceptual TAA<br/>(Karis YCoCg + Halton)"]
+    TAA --> DoF["Optional Far DoF"]
+    DoF --> SkyTrans["Visible Sky &<br/>Premultiplied-Alpha<br/>Blend Transparency"]
+    SkyTrans --> Bloom["Optional 6-Level<br/>HDR Bloom"]
+    Bloom --> ToneMap["Output Transform<br/>Exposure · Reinhard · Shadow<br/>Grade · Lens · 3D LUT · sRGB"]
+    ToneMap --> Overlay["Viewport Overlay<br/>+ 2D UI Batched Pass<br/>(UiOverlayPass)"]
 ```
 
-> **Optional Pass Cost**: Disabled camera effects (Bloom, SSAO, SSGI, TAA, Far DoF, Planar Reflection, Look LUT, Viewport Overlay) are not scheduled in the RenderGraph and allocate no transient GPU targets.
+> [!TIP]
+> Disabled camera effects (GTAO, SSGI, TAA, Far DoF, Planar Reflection, Bloom, 3D LUT, Viewport Overlay, 2D UI) are omitted from the RenderGraph and allocate **zero transient GPU targets**.
 
 ---
 
-## 2. Forward vs. Opt-In Windows Deferred Render Paths
-
-Atlantis supports two lighting paths controlled by `--render-path forward|deferred` on `atlantis_runtime` and `Atlantis.Editor`:
+## 2. Forward vs. Windows Deferred (`--render-path`)
 
 | Capability | Forward (Default) | Windows Deferred (`--render-path deferred`) |
 |---|---|---|
-| **Platforms** | Windows & Android | **Windows only** (Specs 0175–0183) |
-| **Opaque Shading** | Single-pass forward PBR shading directly to HDR color target | 3-attachment HDR G-Buffer (`opaque_surface`, `opaque_shading`, `opaque_payload`) + sampled depth + fullscreen Deferred Resolve pass (`deferred_resolve_*`) sharing the same PBR surface contract (Spec 0176) |
-| **Transparency & Sky** | Rendered in HDR after opaques (back-to-front sorted `BLEND`, depth write off) | Full-frame integration copies/continues into `deferred_blend_hdr` for sky and blended transparency (Spec 0178) |
-| **Effects Coexistence** | SSAO, SSGI, TAA, Far DoF, Planar Reflection, Fog, Bloom, Shadow Grading, 3D Look LUT | Supports **SSAO** (Spec 0179), **TAA** (Spec 0180), **Far DoF** (Spec 0181), **SSGI** (Spec 0182), **Single-Pane Planar Reflection** (Spec 0183), Fog, Bloom, Shadow Grading, and 3D Look LUT |
-| **Memory Guard & Fallback** | Standard transient allocations | Enforces strict bounded allocation budget (72 MiB settled + 12/22 MiB AO budget, max 1920×1080 extent, refuses simultaneous SSGI + DoF); **gracefully falls back to Forward** with an explicit log reason (`extent`, `effect-ssgi-dof`, `budget`, etc.) rather than crashing |
+| **Platforms** | Windows & Android | **Windows only** (Specs 0175–0183, 0228, 0246, 0248) |
+| **Opaque Shading** | Single-pass PBR directly to HDR color target | 3-attachment HDR G-Buffer (`opaque_surface`, `opaque_shading`, `opaque_payload`) + sampled depth + fullscreen Deferred Resolve |
+| **Geometry Coalescing** | Contiguous `>= 2` **Static Mesh GPU Instancing** (Spec 0247) & **GPU Skeletal Skinning** crowd SSBO palette (Spec 0251) | Same coalesced static instancing & GPU skeletal skinning paths across G-Buffer, single shadow, and 4-cascade CSM |
+| **Temporal Effects** | SSAO/GTAO, SSGI, Perceptual TAA, Far DoF, Planar Reflection, Fog, Bloom, Lens Vignette/CA, 3D LUT | **Full-Res Temporal GTAO** (Spec 0248, reuses main depth), **Multi-Bounce Temporal SSGI** (Spec 0246), Perceptual TAA (Spec 0234), Far DoF, Planar Reflection |
+| **Memory Guard** | Standard transient allocations | Enforces strict VRAM budget (`kDeferredExtendedPeakBudget`, max 1920×1080, refuses simultaneous SSGI + DoF); **falls back cleanly to Forward** with an explicit log reason |
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/0183/locked-full.jpg" alt="Windows Deferred rendering with single-pane planar reflection on Bistro storefront glass" width="900"/>
-</p>
-<p align="center"><em>Windows Deferred rendering with single-pane planar glass reflection (Spec 0183).</em></p>
-
----
-
-## 3. Materials, BRDFs & Textures
-
-### Supported Material Kinds
-
-| `MaterialKind` | Shading Model & Features |
-|---|---|
-| `UnlitTextured` | Single sampled albedo texture, no lighting. |
-| `LitTextured` | Direct-lit textured baseline material. |
-| `PbrDirectLit` | Metallic–roughness Cook-Torrance BRDF lit by Directional + Point lights (no environment IBL). |
-| `PbrIbl` | Full metallic–roughness Cook-Torrance BRDF with prefiltered Image-Based Lighting (diffuse irradiance + split-sum specular). |
-| `PbrClearcoat` | Dual-lobe PBR with clearcoat layer intensity & roughness (Spec 0035). |
-| `PbrSheen` | Cloth/velvet grazing-angle sheen lobe with sheen color & roughness (Spec 0035). |
-| `PbrAnisotropic` | Anisotropic metallic–roughness specular highlights with rotation/strength (Spec 0035). |
-
-### Material Maps & Surface Contracts
-
-- **Texture Slots**: Base color (`sRGB`), Tangent-space normal map (`linear +Y`, MikkTSpace-compatible tangent frame, Spec 0029), Metallic–Roughness (`linear`, G=roughness / B=metallic), Ambient Occlusion (`linear`, separate or combined), and an always-bound Emissive texture slot (Spec 0046) combined with linear HDR `emissiveFactor` in `[0, 65504]` (Spec 0041).
-- **Alpha Modes** (Spec 0042):
-  - `OPAQUE`: Standard opaque draw with depth writes enabled.
-  - `MASK`: Alpha cutout (`discard` against `alphaCutoff`).
-  - `BLEND`: Sorted back-to-front per frame inside `Renderer::drawFrame()` with depth writes disabled (also models glTF transmission glass at alpha `1 − transmissionFactor`).
-- **Texture Compression & Mip Chains**:
-  - Supports **PNG** (`Rgba8Srgb` / `Rgba8Unorm`, single-mip) and **BC7 DDS** block-compressed textures (Spec 0038) with verbatim full **mip-chain passthrough** (`.atex` v3, Spec 0045) uploaded level-by-level in one staging buffer with sampler `maxLod` derived from mip count.
-- **Mesh Layouts**: Supports both `uint16` and `uint32` index buffers (Spec 0039) with position, vertex color, UV0, object-space normal, and tangent attributes.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/0183/locked-full.jpg" alt="Windows Deferred rendering with single-pane planar reflection on Bistro storefront glass" width="460"/><br/>
+      <em><strong>Windows Deferred + Planar Reflection</strong> (Spec 0183)</em>
+    </td>
+    <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/0180/regions.gif" alt="Animated TAA temporal stabilization comparison" width="460"/><br/>
+      <em><strong>Temporal Antialiasing (Animated)</strong> — Perceptual variance stability</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/0171/comparisons.jpg" alt="Screen-Space Diffuse GI (SSGI) comparison" width="460"/><br/>
+      <em><strong>Screen-Space Diffuse GI (SSGI)</strong> — Indirect bounce lighting</em>
+    </td>
+    <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/0173/01-full.jpg" alt="Far Depth of Field on Amazon Bistro" width="460"/><br/>
+      <em><strong>Far Depth of Field (DoF)</strong> — Post-TAA opaque gather</em>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## 4. Lighting, Shadows & Reflections
+## 3. PBR Materials, Geometry Acceleration & Shadows
 
-- **Directional Light & Shadows**:
-  - One active directional light per scene, driving a shadow-map cast pass (`shaders/shadow_cast`, Spec 0027) and optional directional shadow depth offset (Spec 0167).
-  - Authored directional shadow coverage for a single map ([Spec 0185](https://github.com/slmao/Atlantis/blob/main/docs/specs/0185-directional-shadow-coverage.md), ADR-0231).
-- **Point Lights (Up to 64 Active Lights)**:
-  - Up to **64 point lights** per frame packed in the frame lighting buffer (Spec 0040), with clustered/region culling and **zero-intensity point-light culling** (Spec 0174).
-  - **Optional Single Point-Light Shadow** (Spec 0164): Supports shadow casting for one designated point light.
-- **Image-Based Lighting (IBL) & Visible Sky**:
-  - Preprocessed `.aenv` environment assets supply diffuse irradiance, specular prefiltered cubemap, and BRDF LUT (Spec 0025), plus a visible sky background rendered into the shared HDR target (Spec 0026).
-  - Scenes can inherit or override their environment asset (`scene environment`), or disable global environment lighting (e.g., `bistro` night street).
-- **Single-Pane Planar Reflection**:
-  - Renders a planar reflection for one designated glass pane in both **Forward** (Spec 0165) and **Windows Deferred** (Spec 0183) paths.
+- **Unified PBR BRDF & IBL v3 (Specs 0035, 0212, 0217, 0236)**: Height-correlated Smith-Joint GGX + Turquin multi-scatter + energy-normalized **Burley Disney Diffuse** + `N·V`-aware specular dominant direction, `.aenv` v3 cubemap-pyramid prefiltering, `Clearcoat`, `Sheen`, `Anisotropic`, physical premultiplied-alpha `BLEND` specular preservation with backface culling, `OPAQUE`/`MASK` alpha modes, and PNG + full mip-chain **BC7 DDS** passthrough (`.atex` v3).
+- **Hardware GPU Instancing & Skeletal Skinning (Specs 0247, 0251)**:
+  - **Static Mesh Instancing**: Core Vulkan 1.0 per-instance stream (`binding = 1`, 64 B `objectToWorld`) with vertex-only shader compilation (`0` fragment duplication) coalescing contiguous runs across Forward, Deferred, and shadows.
+  - **GPU Skeletal Skinning & Crowds**: Vertex-shader palette skinning (`binding = 2` 24 B weights, `binding = 1` 80 B transform + `jointBase`, `set = 0, binding = 9` 48 B `SkinMatrix3x4` SSBO) backed by dual-tier `AnimationHost` (continuous hero blend + 60 Hz crowd clip cache).
+- **Lighting & Shadows (Specs 0040, 0164, 0185, 0230, 0239)**:
+  - **4-Cascade Directional CSM**: Opt-in `Light::shadowCascadeDistance` driving a lazily allocated `2×2` atlas, exact **`5×5` Tent PCF** via `3×3` tile-clamped `GatherRed` (9 fetches), uniform-control-flow Receiver-Plane Depth Bias, smooth inter-cascade blending, and `MASK` shadow casters.
+  - **Point Lights**: Up to **64 active point lights** with zero-intensity culling + optional single point-light shadow.
+  - **Planar Reflection**: Single-pane reflective glass in both Forward and Windows Deferred.
 
 ---
 
-## 5. Post-Processing & Camera Effects
+## 4. Post-Processing, Overlays & 2D UI Pass
 
-All camera effects are authored as schema-described fields on the `Camera` component and updated live without restarting the Runtime. In the Windows Editor, all 21 camera rendering/post-processing fields — together with the read-only launch Render Path badge, Scene Environment shortcut, and single-pane Planar Reflection locator — are directly accessible under **`Scene → Rendering & Post Processing`** (see [Windows Editor](Windows-Editor#scene-rendering--post-processing-settings-panel-spec-0190), Spec 0190):
+All camera effects are live schema-editable under **`Scene → Rendering & Post Processing`** in [Windows Editor](Windows-Editor):
 
-| Effect | Description | Spec |
+| Effect | Key Technique | Specs |
 |---|---|---|
-| **Screen-Space Ambient Occlusion (SSAO)** | Samples resolved scene depth to compute contact darkening; supports both Forward and Windows Deferred (with filtered/main modes). | Specs 0168, 0179 |
-| **Screen-Space Diffuse GI (SSGI)** | Traces current depth and HDR color using material diffuse records for a signed indirect diffuse bounce prior to TAA (Forward & Windows Deferred; mutually exclusive with DoF in Deferred). | Specs 0171, 0182 |
-| **Temporal Antialiasing (TAA)** | Camera jitter + temporal reprojection history resolve across frames (Forward & Windows Deferred; history preserved independently of isolated captures). | Specs 0170, 0180 |
-| **Far Depth of Field (DoF)** | Gathers far opaque HDR color from resolved HDR + sampled depth after SSGI/TAA while leaving TAA history unfiltered; transparency composites on top before Bloom. | Specs 0173, 0181 |
-| **Analytic Exponential Height Fog** | Evaluated in linear HDR space inside the PBR shaders (zero extra render passes); zero density is an exact identity. | Spec 0043 |
-| **HDR Bloom** | Filament-style parameterized bright-pass knee into a 6-level half-resolution downsample/upsample pyramid + additive composite (`hdr + strength · bloom / 6`). | Spec 0044 |
-| **Manual Camera Exposure** | Explicit camera exposure applied before tone mapping. | Spec 0031 |
-| **Camera Shadow Grading** | Optional display-linear shadow tonal grading inside the output transform. | Spec 0166 |
-| **3D Look LUT** | Optional single-mip linear `RGBA16F` strip sampled after Reinhard tone mapping and optional shadow grading before target sRGB transfer. | Spec 0172 |
-| **Output Transform** | Reinhard tone mapping + explicit Unorm/sRGB transfer targeting swapchain or offscreen readback format. | Spec 0024 |
+| **GTAO (Ambient Occlusion)** | HDRP-aligned GTAO + Jimenez Multi-Bounce Diffuse AO + Lagarde Specular AO; Windows Deferred upgrades to **Full-Res Temporal GTAO** (16 steps, `4×4` depth-bilateral resolve, main-depth reuse). | 0168, 0214, 0224, 0228, 0248 |
+| **SSGI (Diffuse GI)** | Perspective-correct 2D ray marching; Windows Deferred adds **Multi-Bounce Temporal SSGI** (ping-pong half-res history, read-only TAA donor feedback, 16-frame R2 accumulation). | 0171, 0182, 0214, 0246 |
+| **Perceptual Variance TAA** | Exposure-normalized Karis YCoCg `3×3` variance AABB, anti-ringed 5-tap bicubic history, sky-silhouette depth dilation, and full-pixel 8-phase Halton `(2,3)` jitter. | 0170, 0180, 0234 |
+| **Far DoF, Fog & HDR Bloom** | Post-TAA Far DoF; zero-pass analytic exponential Height Fog; 6-level Filament HDR Bloom pyramid. | 0043, 0044, 0173, 0181 |
+| **Output Transform & Lens** | Manual exposure, Reinhard tone mapping, optional Shadow Grading, optional Vignette & Chromatic Aberration (`kApplyLens` spec constant), and linear `RGBA16F` **3D Look LUT**. | 0024, 0166, 0172, 0220 |
+| **3D Overlays & 2D UI** | Per-client `ViewportOverlay` (mesh outlines + gizmos) and **RenderGraph `UiOverlayPass`** (`ui_batch.slang`, 8 texture slots, per-batch scissor, `0 B/frame` managed submission — see [UI System](UI-System)). | 0066, 0238 |
 
----
+<details>
+<summary><strong>Click to expand: Diagnostic Captures &amp; Known Disclosed Limits</strong></summary>
 
-## 6. Overlays, Picking & Material Diagnostics
+- **Built-in Diagnostics (Specs 0146–0153)**: Side-by-side `control.captureRenderLook`, Base Color, Directional Shadow toggle, World Normal & Roughness, Foreground Glass Opacity, and Metallic/Environment Specular captures.
+- **Descriptor Pool Ceiling ([ADR-0064](https://github.com/slmao/Atlantis/blob/main/docs/adr/0064-vulkan-backend-descriptor-pool-growth-ownership-model.md))**: Geometric pool growth (`4..256`) up to 7 pools / 508 concurrent descriptor sets (intentionally not bindless in Phase 1).
+- **Present Mode & GPU Memory**: Configurable `rhi::PresentMode` (`Fifo` default, `Mailbox`/`Immediate` deterministic fallback, Spec 0243) on single-frame-in-flight baseline; direct per-resource device memory without VMA suballocation ([ADR-0015](https://github.com/slmao/Atlantis/blob/main/docs/adr/0015-vulkan-memory-allocation-deferred.md)).
 
-- **Viewport Overlay (`ViewportOverlay`, Spec 0066)**:
-  - Each connected client may publish an independent overlay (selection outlines computed from entity meshes via `selection_mask` + `selection_outline`, plus world- or screen-constant line segments, triangles, and points — depth-tested or on top).
-  - The Runtime draws the union of all connected clients' overlays and automatically removes a client's overlay upon disconnect. Captures exclude overlays unless `withOverlay: true` is requested.
-- **Built-In Diagnostic Captures (Windows, Specs 0146–0153)**:
-  - **Render Look Comparison** (`control.captureRenderLook`): Side-by-side capture of two complete render looks at a fixed camera without applying document edits.
-  - **Base Color Diagnostic** (`shaders/base_color_diagnostic`): Isolated material base color vs. normal shading.
-  - **Directional Shadow Diagnostic**: Shading with vs. without directional shadows.
-  - **Normal & Roughness Diagnostic** (`shaders/normal_roughness_diagnostic`): World-space shading normal and effective roughness buffers.
-  - **Glass / Blend Opacity Diagnostic** (`shaders/glass_opacity_diagnostic`): Foreground glass binding lookup and isolated Blend alpha.
-  - **Metallic / Environment Specular Diagnostic** (`shaders/metallic_environment_diagnostic`): Shading with/without environment specular + effective metallic map.
-
----
-
-## 7. Known Disclosed Limits
-
-- **Descriptor Pool Ceiling** ([ADR-0064](https://github.com/slmao/Atlantis/blob/main/docs/adr/0064-vulkan-backend-descriptor-pool-growth-ownership-model.md)): `VulkanDevice` grows descriptor pools geometrically (`4, 8, 16, 32, 64, 128, 256`) up to a hard ceiling of **7 pools (508 concurrent descriptor sets)**. This is intentionally not bindless rendering.
-- **Single-Frame-In-Flight Baseline**: `Presentation` synchronizes one frame in flight per acquire/submit/present cycle (FIFO present mode).
-- **Direct Unpooled GPU Memory**: `VulkanBackend` currently allocates device memory directly per resource without VMA suballocation ([ADR-0015](https://github.com/slmao/Atlantis/blob/main/docs/adr/0015-vulkan-memory-allocation-deferred.md)).
+</details>

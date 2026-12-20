@@ -1,170 +1,127 @@
 # Engine Architecture
 
-Atlantis is structured around **enforced module boundaries** rather than informal conventions. Include-scanning tests verify that lower-level modules never leak graphics API types, OS handles, or runtime internals into higher-level or sibling modules.
+Atlantis enforces **hard compile/link module boundaries** verified by automated include-scanning and NuGet policy CTests. Lower-level modules never leak Vulkan, Win32/Android, or runtime internals upward or across siblings.
 
 ---
 
-## 1. Two Orthogonal Views
-
-Per [ADR-0032](https://github.com/slmao/Atlantis/blob/main/docs/adr/0032-conceptual-architecture-layers-versus-source-module-ownership.md), Atlantis separates its architecture into two complementary lenses:
-
-1. **Conceptual Layers** — Product-level responsibilities from hardware abstraction up to external clients (Games, Editor, CLI, AI Agents).
-2. **Source Module Ownership** — Authoritative CMake targets and allowed compile/link edges (`src/`).
+## 1. Module Dependency Graph (Native C++20 + Managed .NET 10)
 
 ```mermaid
 flowchart TB
-    subgraph Managed["Managed Clients (.NET 10, outside native module graph)"]
-        EditorApp["Atlantis Editor App<br/>(Avalonia UI, src/editor_app)"]
-        MCP["Atlantis MCP<br/>(stdio server, src/mcp)"]
-        CSharpSDK["Atlantis C# SDK<br/>(Atlantis.Gameplay, zero NuGet)"]
+    subgraph ManagedApps["Managed Apps & Tools (.NET 10, outside native graph)"]
+        EditorApp["Atlantis Editor App<br/>(Scene + Studio UI Editor)"]
+        MCP["Atlantis MCP<br/>(3D + 9-Tool ui.* stdio)"]
+        UiCli["Atlantis.Ui.Cli<br/>(SDK-Isolated UI Tool)"]
+        CSharpSDK["Atlantis.Gameplay<br/>(Remote C# SDK · 0 NuGet)"]
+        UiAuth["Atlantis.Ui.Authoring<br/>(Single-Writer OCC · 0 NuGet)"]
         EditorApp --> CSharpSDK
+        EditorApp --> UiAuth
         MCP --> CSharpSDK
+        MCP --> UiAuth
+        UiCli --> UiAuth
     end
 
-    subgraph NativeClients["Native Clients & Tools"]
-        CLI["Atlantis CLI & atlantis.exe<br/>(src/cli)"]
-        GameplaySDK["Atlantis Gameplay SDK<br/>(src/gameplay_sdk)"]
-        ImGuiEditor["Atlantis Editor (frozen debug UI)<br/>(Dear ImGui core, src/editor)"]
-        Tools["Atlantis Tools (host-only)<br/>shader_compiler · asset_cooker<br/>gltf_importer · sdk_codegen"]
+    subgraph ManagedRuntime["Local Managed Game Host (.NET 10 · 0 NuGet)"]
+        GameLogic["GameLogic / Launcher<br/>(RuinsAdventure · TimedRacing)"]
+        EngineHost["Atlantis.Engine (+ Generators)<br/>(ECS · Physics · Anim · IUiView)"]
+        UiCore["Atlantis.Ui.Core<br/>(Layout · CJK · Bindings · 0 B Batch)"]
+        AndroidHost["Atlantis.Android<br/>(net10.0-android host)"]
+        GameLogic --> EngineHost
+        GameLogic --> UiCore
+        AndroidHost --> EngineHost
+        EngineHost --> UiCore
+        UiAuth --> UiCore
     end
 
-    subgraph Protocol["Client Boundary & Authoring"]
-        Remote["Atlantis Remote<br/>(atlantis.remote/1 TCP JSON-lines)"]
-        Authoring["Atlantis Authoring<br/>(AuthoringSession, src/authoring)"]
-        Connection["Atlantis Connection<br/>(RuntimeConnection · RuntimeControl<br/>AuthoringConnection · AssetConnection)"]
+    subgraph Protocol["Client Boundary & Authoring (C++20)"]
+        CLI["Atlantis CLI & atlantis.exe"]
+        CppSDK["Atlantis Gameplay SDK (C++)"]
+        Remote["Atlantis Remote (atlantis.remote/1)"]
+        Authoring["Atlantis Authoring (AuthoringSession)"]
+        Connection["Atlantis Connection<br/>(Runtime · Control · Authoring · Assets)"]
+        CLI --> Connection
+        CppSDK --> Connection
+        Remote --> Connection
+        Authoring --> Connection
     end
 
     subgraph RuntimeRoot["Composition Root"]
+        CAPI["atlantis_runtime_capi (Pure C11 v1.11)"]
         Runtime["Atlantis Runtime<br/>(atlantis_runtime_host + atlantis_runtime)"]
+        CAPI --> Runtime
     end
 
-    subgraph CoreEngine["Core Engine Modules"]
-        World["Atlantis World<br/>(World · BakedScene · ECS · RuntimeWorldAccess)"]
-        AssetSystem["Atlantis Asset System<br/>(Cook/Decode · GUIDs · Catalog · Scene Schema)"]
-        Renderer["Atlantis Renderer<br/>(Stateless frame orchestrator)"]
-        RenderGraph["Atlantis RenderGraph<br/>(Passes · Dependencies · Auto Barriers)"]
-        ShaderSystem["Atlantis Shader System<br/>(Slang -> SPIR-V · Reflection)"]
-        RHI["Atlantis RHI<br/>(Backend-agnostic interfaces)"]
-        Vulkan["Atlantis Vulkan Backend<br/>(Sole Phase 1 GPU backend + private WSI)"]
-        Platform["Atlantis Platform<br/>(Windows / Android windowing & input)"]
-        Core["Atlantis Core<br/>(Logging · Assert · Result · Schema · Profile)"]
+    subgraph CoreEngine["Core Engine Modules (C++20)"]
+        World["Atlantis World (16 KiB ECS · Bake)"]
+        AssetSystem["Atlantis Asset System (Cook/Decode · GUIDs)"]
+        Renderer["Atlantis Renderer (SceneRenderPipeline · UI Pass)"]
+        RenderGraph["Atlantis RenderGraph (Auto Barriers)"]
+        ShaderSystem["Atlantis Shader System (Slang -> SPIR-V)"]
+        RHI["Atlantis RHI (Backend-Agnostic)"]
+        Vulkan["Atlantis Vulkan Backend (Sole Phase 1 Backend)"]
+        Platform["Atlantis Platform (Windows / Android + AAudio)"]
+        Core["Atlantis Core (Result · Schema · Profile)"]
     end
 
     CSharpSDK -. "TCP 127.0.0.1<br/>atlantis.remote/1" .-> Remote
-    CLI --> Connection
-    CLI -. "atlantis.exe" .-> Remote
-    GameplaySDK --> Connection
-    ImGuiEditor --> Connection
-    Remote --> Connection
-    Authoring --> Connection
-    Authoring --> AssetSystem
-    Connection --> World
-
-    Runtime --> Platform
-    Runtime --> RHI
-    Runtime --> Vulkan
-    Runtime --> Renderer
-    Runtime --> ShaderSystem
-    Runtime --> AssetSystem
-    Runtime --> World
-    Runtime --> Connection
-    Runtime -. "executable only" .-> Remote
-    Runtime -. "executable only" .-> Authoring
-    Runtime -. "executable only" .-> ImGuiEditor
-
-    World --> AssetSystem
-    World --> Core
+    EngineHost -. "P/Invoke (Native/)" .-> CAPI
+    Runtime --> Platform & RHI & Vulkan & Renderer & ShaderSystem & AssetSystem & World & Connection
+    Runtime -. "exe only" .-> Remote & Authoring
+    World --> AssetSystem & Core
     AssetSystem --> Core
-    Renderer --> RenderGraph
-    Renderer --> RHI
+    Renderer --> RenderGraph & RHI
     RenderGraph --> RHI
     Vulkan --> RHI
-    RHI --> Core
-    Platform --> Core
-    ShaderSystem --> Core
-    Tools --> AssetSystem
-    Tools --> ShaderSystem
+    RHI & Platform & ShaderSystem --> Core
 ```
 
 ---
 
-## 2. Top-Level Module Inventory
+## 2. Module Inventory & Hard Boundary Rules
 
-### Native Engine Modules (`src/`)
+### Native Modules (`src/`)
 
-| Module | Directory / Target | Responsibility | Hard Boundary Rule |
+| Module | Responsibility | Enforced Boundary |
+|---|---|---|
+| **Core** (`src/core/`) | Logging, assertions, `Result<T, E>`, `atlantis::schema`, `ATL_PROFILE_*`. | Zero graphics, OS-windowing, or engine dependencies. |
+| **Platform** (`src/platform/`) | Win32 / Android NDK windows (`WS_CHILD`), opaque `NativeWindowHandle`, input, touch, clock, Android AAudio. | Sole owner of OS window headers; zero graphics API knowledge. |
+| **RHI** (`src/rhi/`) | Backend-agnostic `Device`, `Presentation`, `RenderTarget`, `CommandList`, `Buffer`, `Texture`, `Pipeline`. | Zero `Vk*` or Platform types in public headers. |
+| **Vulkan Backend** (`src/vulkan_backend/`) | Sole Phase 1 GPU backend: dynamic rendering, fatal VVL, growable descriptor pools, private WSI. | Only module permitted to include Vulkan headers or call `vkCmd*`. |
+| **RenderGraph** (`src/render_graph/`) | Pass dependency derivation, topological sort, automatic barriers, dynamic rendering scoping. | Core + RHI only; never calls `submit()` or `present()`. |
+| **Renderer** (`src/renderer/`) | `SceneRenderPipeline`, Forward/Deferred orchestration, `drawFrame()`, `drawViewportOverlay()`, `drawUiBatches()`. | Core + RHI + RenderGraph only; no Window/Platform/Vulkan. |
+| **Shader / Asset System** | Slang→SPIR-V reflection (`src/shader_system/`); deterministic `.amesh`/`.ascene`/`.atex`/`.amat`/`.aenv`/`.askin`/`.aanim` (`src/asset_system/`). | Core-only (`AssetSystem` never depends on `World` or GPU). |
+| **World** (`src/world/`) | 16 KiB Archetype/Chunk ECS, `bakeScene()`, and GUID-addressed `RuntimeWorldAccess`. | Core + narrow Asset System value types only. |
+| **Connection / Authoring / Remote** | Uniform interfaces (`Runtime`/`Control`/`Authoring`/`Assets`), `AuthoringSession`, and loopback `atlantis.remote/1` RPC. | No Runtime/ECS/GPU coupling; server linked only by `atlantis_runtime`. |
+| **Runtime & C ABI** (`src/runtime/`) | Composition root (`atlantis_runtime_host`, `atlantis_runtime`) + pure-C11 **`atlantis_runtime_capi`** (v1.11, `src/runtime/capi/`). | Nothing may depend on `Runtime` except its C ABI facade. |
+| **Host-Only Tools** (`src/tools/`) | `atlantis_shader_compiler`, `atlantis_asset_cooker`, `atlantis_gltf_importer`, `atlantis_sdk_codegen`, `atlantis_font_baker`, `atlantis_project`, `atlantis_doctor`. | Windows host-only (never declared on Android). |
+
+### Managed Libraries & Apps (.NET 10)
+
+| Assembly | Directory | Responsibility | Package Policy |
 |---|---|---|---|
-| **Core** | `src/core/` (`Atlantis::Core`) | Logging, assertions, `Result<T, E>`, `atlantis::schema` vocabulary, `atlantis/profile.h` macros. | Zero graphics, OS-windowing, or engine-module dependencies. |
-| **Platform** | `src/platform/` (`Atlantis::Platform`) | OS window lifecycle, child-window hosting (`WS_CHILD`), opaque `NativeWindowHandle`, input events, monotonic clock. | Only module allowed to own Win32 / Android NDK window headers. No graphics API knowledge. |
-| **RHI** | `src/rhi/` (`Atlantis::RHI`) | Backend-agnostic GPU interfaces: `Device`, `Presentation`, `RenderTarget`, `CommandList`, `Buffer`, `Texture`, `SampledTexture`, `Sampler`, `Pipeline`, `SubmissionSignal`. | Zero Vulkan (`Vk*`) or Platform types in public headers. |
-| **Vulkan Backend** | `src/vulkan_backend/` (`Atlantis::VulkanBackend`) | Sole Phase 1 RHI implementation on Vulkan (Core/Ext dynamic rendering, validation policy, growable descriptor pools up to 7 pools / 508 sets, private WSI surfaces). | Only module permitted to include Vulkan headers or call `vkCmd*`. |
-| **RenderGraph** | `src/render_graph/` (`Atlantis::RenderGraph`) | Pass declaration, single-producer dependency derivation, deterministic topological ordering, automatic resource-state barriers, dynamic-rendering attachment scoping. | Depends on Core + RHI only. Never calls `submit()` or `present()`. |
-| **Renderer** | `src/renderer/` (`Atlantis::Renderer`) | Stateless frame orchestrator (`drawFrame()`, `drawViewportOverlay()`, post-processing/deferred graph assembly) consuming a caller-supplied `RenderTarget`. | Depends on Core + RHI + RenderGraph only. Never touches Window, Platform, Swapchain, or Vulkan. |
-| **Shader System** | `src/shader_system/` (`Atlantis::ShaderSystem`, `Atlantis::ShaderSystemRhiIntegration`) | Slang compilation/reflection metadata schema, descriptor-contract validation, `slangc`/`spirv-val` command builders, and RHI vertex-layout conversion. | Core-only (`ShaderSystem`); only `ShaderSystemRhiIntegration` bridges ShaderSystem + RHI. |
-| **Asset System** | `src/asset_system/` (`Atlantis::AssetSystem`) | Deterministic cook/decode for meshes, scenes, textures, materials, environments; 128-bit `AssetGuid`/`EntityGuid`, `AssetCatalog`, `sceneSchema()`, lossless scene serialization. | Core-only. Never depends on World, RHI, Renderer, or Platform (enforced by boundary test). |
-| **World** | `src/world/` (`Atlantis::World`) | Legacy slot-map `World` plus additive 16 KiB Archetype/Chunk ECS (`atlantis::world::ecs`), `bakeScene()` → `BakedScene`, and GUID-addressed `RuntimeWorldAccess` (Query/Command/Event/Transaction). | Depends on Core and narrow Asset System types (`AssetId`, `EntityGuid`, `ValidatedSceneData`). No GPU/Platform dependencies. |
-| **Connection** | `src/connection/` (`Atlantis::Connection`) | Unified client interfaces: `RuntimeConnection`, `RuntimeControl`, `AuthoringConnection`, `AssetConnection`, `ViewportOverlay`, JSON codec, and client text forms. | Depends on Core, World access/schema headers, and narrow Asset System GUID/address headers. |
-| **Authoring** | `src/authoring/` (`Atlantis::Authoring`) | Owns the live `AuthoringSession` (open, copy-and-validate transactions, tracked apply, atomic save, recovery, Prefabs). | Depends on Asset System + Connection only. Hosted only by `atlantis_runtime` executable. |
-| **Remote** | `src/remote/` (`atlantis_remote_client`, `atlantis_remote_server`) | Loopback-TCP JSON-lines RPC (`atlantis.remote/1`) carrying Connection calls with zero invented semantics. Private OS socket layer under `src/remote/src/os/`. | Depends on Connection only. Server linked only by `atlantis_runtime` executable. |
-| **CLI** | `src/cli/` (`Atlantis::Cli`, `atlantis`) | Command parser, script runner (`--exec`), and standalone `atlantis.exe` client (single-shot + REPL). | Library links Connection only; executable adds `atlantis_remote_client`. |
-| **Editor (In-Process)** | `src/editor/` (`Atlantis::Editor`) | Dear ImGui (core-only) in-process debug UI (`atlantis_runtime --editor`). **Frozen at E2**; product editor work targets `Atlantis Editor App`. | Links Connection + Dear ImGui core only; UI headers confined to `src/editor/src/view/`. |
-| **Gameplay SDK** | `src/gameplay_sdk/` (`Atlantis::GameplaySdk`) | C++ reflective + schema-generated typed client library (`atlantis::gameplay`). | Links Connection only; generated headers committed and staleness-checked. |
-| **Runtime** | `src/runtime/` (`atlantis_runtime_host`, `atlantis_runtime`) | Composition root wiring Platform, Vulkan/RHI, Renderer, Shader System, Asset System, World, Connection, and executable-private hosts (Remote, Authoring, Assets, Benchmark, Gate). | No other module may depend on Runtime. |
-| **Tools** | `src/tools/` | Host-only offline CLIs: `atlantis_shader_compiler`, `atlantis_asset_cooker`, `atlantis_gltf_importer`, `atlantis_sdk_codegen`. | Host-only (never built for Android); nothing depends on Tools. |
-
-### Managed Applications & Libraries (.NET 10, outside native graph)
-
-| Component | Directory | Responsibility | Package Policy |
-|---|---|---|---|
-| **Atlantis C# SDK** | `src/csharp/Atlantis.Gameplay/` | Managed client over `atlantis.remote/1` with reflective + generated typed layers (`World`, `Control`, `Authoring`, `Assets`). | **Zero NuGet packages**, no P/Invoke, no `unsafe`. |
-| **Atlantis Editor App** | `src/editor_app/` | Product Windows scene editor (Avalonia UI + headless `Atlantis.Editor.Model`). Communicates solely via C# SDK over `atlantis.remote/1`. | Pinned allow-list (`allowed_packages.txt` + `packages.lock.json`, locked restore). |
-| **Atlantis MCP** | `src/mcp/Atlantis.Mcp/` | Stdio MCP server exposing exact, composed, and event tools for AI agents over the C# SDK. | Single pinned allow-list package (official MCP C# SDK). |
+| **Atlantis.Gameplay** | `src/csharp/Atlantis.Gameplay/` | Remote C# SDK over `atlantis.remote/1` (`World`, `Control`, `Authoring`, `Assets`). | **0 NuGet**, no P/Invoke, no `unsafe`. |
+| **Atlantis.Engine** (+ Generators) | `src/csharp/Atlantis.Engine/` | Local C# gameplay host over `atlantis_runtime_capi` (`Native/` quarantined): Roslyn `[AtlantisComponent]`, sparse-set ECS, `PhysicsWorld`, `AnimationGraph`, `AsyncAssetLoader`, `IUiView`, `IPlaytestTrace`. | **0 NuGet** (`check_csharp_rules.cmake`). |
+| **Atlantis.Ui.Core** | `src/csharp/Atlantis.Ui.Core/` | Runtime UI document/component/theme/catalog/binding/layout/CJK/animation/virtual-list/batch engine. | **0 NuGet**, zero OS/Vulkan deps; ships in games. |
+| **Atlantis.Ui.Authoring / Cli** | `src/csharp/Atlantis.Ui.*/` | Single-writer OCC session, locks, preview diff, auto-repair, loopback server, offline CLI packager. | **0 NuGet**; never shipped in published games. |
+| **Atlantis.Android** | `src/csharp/Atlantis.Android/` | `net10.0-android` host binding `libatlantis_runtime_capi.so` (`arm64-v8a`), touch, lifecycle, APK packaging. | **0 NuGet**. |
+| **Atlantis.Editor** (+ Model) | `src/editor_app/` | Avalonia Windows Scene Editor + Studio UI Editor (`Atlantis.Editor.Model` is 100% Avalonia-free). | Pinned allow-list (`packages.lock.json`). |
+| **Atlantis.Mcp** | `src/mcp/Atlantis.Mcp/` | Stdio MCP server exposing 3D tools + mode-gated 9-tool `ui.*` tier. | Single pinned package (official MCP C# SDK). |
 
 ---
 
-## 3. Core Architectural Invariants
+## 3. Core Invariants & Phase 1 Scope
 
-### Windowed and Headless Unification (`RenderTarget`)
-
-Every rendering path converges at `atlantis::rhi::RenderTarget`:
+### Windowed & Headless Unification (`RenderTarget`)
 
 ```mermaid
 flowchart LR
-    Win["Windows Platform<br/>(HWND)"] --> WinWSI["VK_KHR_win32_surface<br/>Swapchain (Presentation)"]
-    And["Android Platform<br/>(ANativeWindow)"] --> AndWSI["VK_KHR_android_surface<br/>Swapchain (Presentation)"]
-    Headless["OffscreenTarget<br/>(Headless / Capture)"] --> RT["rhi::RenderTarget"]
-    WinWSI --> RT
-    AndWSI --> RT
-    RT --> RG["RenderGraph + Renderer<br/>(100% shared code)"]
+    Win["Windows (HWND)"] --> WSI1["VK_KHR_win32_surface"] --> RT["rhi::RenderTarget"]
+    And["Android (ANativeWindow)"] --> WSI2["VK_KHR_android_surface"] --> RT
+    Off["OffscreenTarget (Headless/Capture)"] --> RT
+    RT --> Stack["RenderGraph + Renderer (100% shared)"]
 ```
 
-- **Platform** owns OS windows and emits opaque `NativeWindowHandle` values and plain input events.
-- **Presentation** (in Vulkan Backend) wraps `VkSurfaceKHR` / `VkSwapchainKHR`, owns resize/recreation logic, and vends frame-scoped `RenderTarget`s.
-- **Renderer** and **RenderGraph** receive only a `RenderTarget` — they cannot distinguish Windows, Android, or headless captures.
-
-### Authoring Scene ≠ Runtime World
-
-Established in [Spec 0051](https://github.com/slmao/Atlantis/blob/main/docs/specs/0051-authoring-scene-runtime-world-bake.md) / [ADR-0102](https://github.com/slmao/Atlantis/blob/main/docs/adr/0102-authoring-runtime-world-separation-and-scene-bake.md):
-
-```
-.scene source  ──►  Schema Validation & In-Memory Cook  ──►  ValidatedSceneData  ──►  bakeScene()  ──►  BakedScene (ECS Chunks)  ──►  Renderer Extraction
-```
-
-- **Authoring Document** (owned by `Atlantis Authoring`): preserves node hierarchy, local transforms, names, Prefab metadata, and exact lossless text formatting.
-- **Runtime World** (owned by `Atlantis Runtime`): flat archetype/chunk ECS (`world::WorldMatrix`, `Renderable`, `Camera`, `Light`), queried directly during frame extraction.
-- **Runtime World writes** (`connection.submitTransaction`) are disposable live tweaks; **persistent edits** go through `authoring.submitTransaction`, are applied explicitly at the frame swap point via `authoring.applyTracked`, and are saved explicitly to disk.
-
-### Threading, Ownership, and Error Handling
-
-- **Single-Threaded Frame Orchestration** ([ADR-0004](https://github.com/slmao/Atlantis/blob/main/docs/adr/0004-phase1-threading-baseline.md)): Event pumping, command application, scene-reload swap, `Presentation` acquire/present, RenderGraph compilation, and RHI command recording execute on one frame thread.
-- **RAII & No Global Engine Singletons**: Ownership is held in `RuntimeApplication` and threaded down explicitly. Destruction order enforces that the Platform window outlives every GPU resource (`PlatformSession` is declared first, destroyed last). Only two deliberate diagnostic singletons exist in Core: the log sink and the frame-thread profiling recorder.
-- **Exception-Free Render Path**: Recoverable runtime errors use `atlantis::Result<T, E>`; programmer errors assert/abort fast; every `VkResult` is checked; Vulkan Validation Layer warnings/errors abort the process.
-
----
-
-## 4. Phase 1 Constraints & Explicit Non-Goals
-
-Per [`AGENTS.md`](https://github.com/slmao/Atlantis/blob/main/AGENTS.md):
-- **Vulkan Only**: No Direct3D 12, Metal, or WebGPU scaffolding exists in Phase 1 (D3D12 and Metal are reserved only as future backend positions by keeping RHI clean).
-- **Mandatory RenderGraph**: No subsystem submits ad-hoc GPU work outside `RenderGraph`.
-- **Future Phases (Not Implemented)**: GPU-driven rendering, bindless descriptor indexing (Vulkan Backend uses a deliberate 7-pool / 508-set cap), neural rendering/shading, 3D Gaussian Splatting, world-model workloads, multi-threaded job systems, and networking/multiplayer replication.
+- **Authoring Scene ≠ Runtime World ([ADR-0102](https://github.com/slmao/Atlantis/blob/main/docs/adr/0102-authoring-runtime-world-separation-and-scene-bake.md))**: `.scene` source → lossless serialize & in-memory cook → `ValidatedSceneData` → `bakeScene()` → flat 16 KiB ECS chunks (`BakedScene`). Runtime tweaks are disposable; persistent edits commit to `AuthoringSession`, apply at the frame swap point, and save atomically.
+- **Single-Threaded Frame Orchestration ([ADR-0004](https://github.com/slmao/Atlantis/blob/main/docs/adr/0004-phase1-threading-baseline.md))**: Event pumping, command/reload swaps, RenderGraph compile, and RHI recording run on one frame thread (only `AsyncAssetLoader`'s CPU read/decode stage runs off-thread before budgeted frame-thread GPU commit).
+- **RAII & Explicit Errors**: `PlatformSession` outlives all GPU resources; `Result<T, E>` for recoverable errors; fatal `VkResult` & Vulkan Validation Layers; no global engine singletons beyond log sink and profiling recorder.
+- **Phase 1 Constraints**: Vulkan-only backend, mandatory RenderGraph, Windows + Android targets (Linux excluded in Phase 1; GPU-driven rendering, bindless, neural shading, 3DGS, and world-model workloads reserved for future phases).

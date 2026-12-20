@@ -8,8 +8,9 @@
 - [Rendering Features](Rendering-Features)
 - [Assets, World & Authoring](Assets-World-and-Authoring)
 
-#### Editor & Workflows
+#### Editors & UI System
 - [Windows Editor](Windows-Editor)
+- **[UI System & Studio Editor](UI-System)**
 
 #### Automation, CLI, SDKs & MCP
 - [Runtime & CLI Reference](Runtime-and-CLI-Reference)
