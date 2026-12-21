@@ -12,7 +12,7 @@ flowchart LR
         CsRem["C# SDK (Atlantis.Gameplay)"]
     end
     subgraph LocalGame["In-Process C# Game Host (0 NuGet)"]
-        Game["GameLogic (RuinsAdventure / TimedRacing)"]
+        Game["GameLogic (RuinsAdventure / TimedRacing / RpgInventory)"]
         Eng["Atlantis.Engine (+ Ui.Core)"]
     end
     subgraph UiEdit["UI Co-Editing Clients"]
@@ -22,7 +22,7 @@ flowchart LR
     end
 
     OutOfProc -- "TCP 127.0.0.1<br/>atlantis.remote/1 (JSON-lines)" --> RT["atlantis_runtime"]
-    Game --> Eng -- "Pure C11 P/Invoke<br/>atlantis_runtime_capi v1.11" --> RT
+    Game --> Eng -- "Pure C11 P/Invoke<br/>atlantis_runtime_capi v1.12" --> RT
     McpUi & UiCli -- "TCP 127.0.0.1<br/>atlantis.ui_authoring/1" --> UiEd
 ```
 
@@ -45,9 +45,9 @@ Full descriptive specification: [`docs/architecture/remote_protocol.md`](https:/
 
 ---
 
-## 2. Local C# Game Runtime (`Atlantis.Engine` & `atlantis_runtime_capi` v1.11)
+## 2. Local C# Game Runtime (`Atlantis.Engine` & `atlantis_runtime_capi` v1.12)
 
-For shipped games (`examples/csharp/RuinsAdventure`, `examples/csharp/TimedRacing`, Android APKs), gameplay runs **in-process** through the frozen pure-C11 `atlantis_runtime_capi` v1.11 boundary (`src/runtime/capi/`) wrapped by zero-NuGet **`Atlantis.Engine`** (Specs 0205–0238, 0243, 0251):
+For shipped games (`examples/csharp/RuinsAdventure`, `examples/csharp/TimedRacing`, `examples/csharp/RpgInventory`, Android APKs), gameplay runs **in-process** through the frozen pure-C11 `atlantis_runtime_capi` v1.12 boundary (`src/runtime/capi/`) wrapped by zero-NuGet **`Atlantis.Engine`** (Specs 0205–0238, 0243, 0251, 0265, 0267):
 
 - **Fixed-Step & Render-Rate Loop**: Deterministic `IGameModule.OnFixedUpdate` + render-rate `OnUpdate` (`InterpolationAlpha`), batched transform/lifecycle C ABI fast paths, sparse `atlantis.input_replay/1` headless replay, and `IPlaytestTrace` / `GameplayProfiler`.
 - **Zero-NuGet Gameplay Toolkit**: Roslyn `[AtlantisComponent]` source generator, sparse-set `ComponentStore` + zero-alloc `Query<T1..T4>` / `SystemScheduler` / `IEventBus`, deterministic `PhysicsWorld` + `CharacterController`, `EntityBehaviour`, `AnimationGraph` + `IAnimationView.PlayBatch`, two-stage `AsyncAssetLoader`, `ISaveStore`, `IAudioView` (XAudio2 / Android AAudio), `IRenderDiagnostics` (GPU frame timing + PNG capture), and **`IGameContext.Ui`** (`Atlantis.Ui.Core`, `0 B/frame`).
@@ -115,4 +115,4 @@ var catalog = session.Assets.List();
 
 ## 4. UI Authoring Loopback (`atlantis.ui_authoring/1`)
 
-`Atlantis.Editor --ui` hosts a loopback-only JSON-RPC session (`ui-session.json`) over `atlantis.ui_authoring/1` for `Atlantis.Ui.Cli` and `Atlantis.Mcp --ui-session`. All writes enforce single-writer OCC (`baseRevision`), idempotent `requestId` payload/scope/safe-area hashing, locks, and preview-only default ceilings (Specs 0237, 0249, 0252).
+`Atlantis.Editor --ui` hosts a loopback-only JSON-RPC session (`ui-session.json`) over `atlantis.ui_authoring/1` for `Atlantis.Ui.Cli` and `Atlantis.Mcp --ui-session`. All writes enforce single-writer OCC (`expectedRevision`), idempotent `requestId` payload/scope/safe-area hashing, locks, task-scoped `ui.describe` filtering, per-document review handoff, and preview-only + `AllowSharedTemplateWrites=false` default ceilings (Specs 0237, 0249, 0252, 0254, 0268).

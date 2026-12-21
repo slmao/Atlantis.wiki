@@ -59,7 +59,7 @@ cmake --build build-editor --config Release
 | `--runtime <path>` | Path to `atlantis_runtime.exe` (falls back to `ATLANTIS_RUNTIME`). |
 | `--scene <name>` | Startup scene (`integrated_showcase_demo`, `bistro`, etc.). |
 | `--project <dir>` | Opens a standalone `atlantis.project.json` game project with zero-load PE Gameplay Schema Inspector, broken-reference Issues navigation, glTF reimport, and isolated standalone Playtest (Specs 0210, 0222, 0223). |
-| `--ui [<file.ui.json>]` | Launches the integrated **Studio UI Editor** standalone with automatic `ui_catalog.json` discovery and loopback session hosting (Specs 0241, 0250, 0252). |
+| `--ui [<file.ui.json>]` | Launches the integrated **Studio UI Editor** standalone with automatic `ui_catalog.json` discovery, multi-tab isolation, batch editing, `Timeline`/`Review` drawers, and loopback session hosting (Specs 0241, 0250–0268). |
 | `--render-path forward\|deferred` | Selects Forward (default) or Windows Deferred lighting on the Editor-owned Runtime. |
 | `--renderdoc` | Attaches RenderDoc from frame 1 (`ENABLE_VULKAN_RENDERDOC_CAPTURE=1`; default `false`, zero overhead). |
 | `--project-assets` / `--allow-scene-save-as` / `--allow-prefab-registration` | Enables Project Assets explorer, writable Save As / New Scene, and static Prefab authoring. |
@@ -117,7 +117,7 @@ cmake --build build-editor --config Release
       <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/ui/ui_m71_part_drag.webp" alt="Studio UI Editor live part editing and Inspector" width="500"/>
     </td>
     <td width="45%">
-      The same <code>Atlantis.Editor</code> executable includes the full <strong>Studio UI Editor</strong> sharing <code>CombinedUndoRouter</code> (<code>UndoLane.Ui</code>) and <code>EditorVisuals</code> styling: real OFL <code>.afont</code> canvas, component part drag overrides (<code>race/timer</code>), slot insertion, component extraction (<code>+C</code>), live <code>EN/中文</code> switching, and loopback AI co-editing.<br/><br/>
+      The same <code>Atlantis.Editor</code> executable includes the full <strong>Studio UI Editor</strong> sharing <code>CombinedUndoRouter</code> (<code>UndoLane.Ui</code>) and <code>EditorVisuals</code> styling: 17 core widgets, real OFL <code>.afont</code> canvas, multi-tab draft isolation, component part drag &amp; multi-select batch authoring (<code>1 Undo</code>/doc), <code>F8</code> diagnostic jump, <code>Timeline</code> scrubber, per-doc <code>Review</code> queue, live <code>EN/中文</code> switching, and loopback AI co-editing.<br/><br/>
       👉 See the dedicated <strong><a href="UI-System">UI System &amp; Studio Editor Guide</a></strong>.
     </td>
   </tr>

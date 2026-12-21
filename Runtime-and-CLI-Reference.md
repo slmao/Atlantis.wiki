@@ -6,7 +6,7 @@ Atlantis provides four focused command-line tools across 3D runtime control, sta
 flowchart LR
     RT["atlantis_runtime<br/>(Vulkan Engine · --listen · --benchmark · --gate)"]
     CLI["atlantis<br/>(3D Remote CLI · --json · repl)"] -- "atlantis.remote/1" --> RT
-    Proj["atlantis_project<br/>(create · build · run · test · check · publish)"] --> UiCli["Atlantis.Ui.Cli<br/>(check-project · build-package · loopback UI)"]
+    Proj["atlantis_project<br/>(create · build · run · test · check · publish)"] --> UiCli["Atlantis.Ui.Cli<br/>(check-project · build-package · benchmark · loopback UI)"]
     UiCli -. "atlantis.ui_authoring/1" .-> Studio["Atlantis.Editor --ui"]
 ```
 
@@ -107,7 +107,7 @@ atlantis repl    # Persistent TCP session (required for playtest, overlays & vie
 ## 3. Standalone Project & UI CLIs (`atlantis_project` & `Atlantis.Ui.Cli`)
 
 - **`atlantis_project`** (`src/tools/project_cli/`): CMake-free game lifecycle CLI — `create`, `build`, `run`, `test` (`--profile-json`, `--trace-json`, `--fail-on-assertion`), `check [--impact]`, `import-gltf [--reimport]`, and `publish [--target windows|android]` with incremental asset/UI stamp caching.
-- **`Atlantis.Ui.Cli`** (`sdk/dotnet/ui_tool/`): Offline UI validation & packaging (`check-project`, `build-package`), headless preview/repair (`preview-diff`, `validate-repair` with `--file-digest` CAS), and live loopback commits to a running Studio UI Editor. See [UI System](UI-System).
+- **`Atlantis.Ui.Cli`** (`sdk/dotnet/ui_tool/`): Offline UI validation & packaging (`check-project`, `build-package`), headless preview/layout/repair (`preview-diff`, `query-layout`, `validate-repair` with `--file-digest` CAS), paired M10 efficiency/cost benchmarking (`benchmark --repo <dir> [--out <json>]`), and live loopback commits to a running Studio UI Editor. See [UI System](UI-System).
 
 ---
 

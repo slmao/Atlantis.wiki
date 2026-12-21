@@ -1,6 +1,6 @@
 # MCP Server (`atlantis-mcp`)
 
-**Atlantis MCP** (`src/mcp/Atlantis.Mcp/`, Specs 0070, 0071, 0244, 0249, 0252; [ADR-0138](https://github.com/slmao/Atlantis/blob/main/docs/adr/0138-agent-tool-layer-host.md), [ADR-0285](https://github.com/slmao/Atlantis/blob/main/docs/adr/0285-ui-mcp-tool-tier-scoped-auto-commit-and-bounded-repair.md)) is a **.NET 10** Model Context Protocol stdio host that lets AI agents operate both **3D Runtime/Authoring sessions** (`atlantis.remote/1`) and **UI Authoring sessions** (`--ui-session` or `--ui-dir`) with zero native code and zero agent-only backdoors.
+**Atlantis MCP** (`src/mcp/Atlantis.Mcp/`, Specs 0070, 0071, 0244, 0249, 0252, 0254, 0267, 0268; [ADR-0138](https://github.com/slmao/Atlantis/blob/main/docs/adr/0138-agent-tool-layer-host.md), [ADR-0285](https://github.com/slmao/Atlantis/blob/main/docs/adr/0285-ui-mcp-tool-tier-scoped-auto-commit-and-bounded-repair.md), [ADR-0305](https://github.com/slmao/Atlantis/blob/main/docs/adr/0305-ui-m10-batch-authoring-scoped-context-review-handoff-and-benchmarking.md)) is a **.NET 10** Model Context Protocol stdio host that lets AI agents operate both **3D Runtime/Authoring sessions** (`atlantis.remote/1`) and **UI Authoring sessions** (`--ui-session` or `--ui-dir`) with zero native code and zero agent-only backdoors.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/ui/demo_ai_mcp_repair.webp" alt="Live AI MCP co-editing, selective undo, lock rejection and 800x600 auto-repair" width="820"/>
@@ -21,7 +21,7 @@ cmake --build build-mcp --config Release
 |---|---|---|
 | **3D Scene Session** | `--session <runtime.session.json>` *(or `ATLANTIS_SESSION` / `./.atlantis/runtime.session.json`)* | Connects to `atlantis_runtime --listen 0` over `atlantis.remote/1`; exposes `world.*`, `authoring.*`, `control.*`, `assets.*`, and composed helpers. |
 | **Live UI Co-Editing** | `--ui-session <ui-session.json>` | Attaches to a running **Studio UI Editor** (`Atlantis.Editor --ui`) over loopback `atlantis.ui_authoring/1`; honors Editor session policy & forces `actor=Ai`. |
-| **Standalone UI Dir** | `--ui-dir <dir>` `[--ui-allow-writes]` `[--ui-allow-save]` | Hosts a local `UiAuthoringSession` for the directory. **Defaults to preview-only** (`AllowAiDraftWrites=false, AllowAiDiskSave=false`); draft writes and disk saves are independent opt-ins (Spec 0252 `A1`). |
+| **Standalone UI Dir** | `--ui-dir <dir>` `[--ui-allow-writes]` `[--ui-allow-save]` | Hosts a local `UiAuthoringSession` for the directory. **Defaults to preview-only** (`AllowAiDraftWrites=false, AllowAiDiskSave=false, AllowSharedTemplateWrites=false`); draft writes, disk saves, and shared template edits are independent opt-ins (Specs 0252, 0268). |
 
 > [!NOTE]
 > `stdout` is strictly reserved for MCP JSON-RPC frames; diagnostics log to `stderr`. `atlantis-mcp` opens no listening socket and exits cleanly when stdin closes or the attached Runtime terminates.
@@ -54,12 +54,14 @@ Exposed when `--ui-session` or `--ui-dir` is active (see [UI System & Studio Edi
 
 | Tool | Purpose |
 |---|---|
-| `ui.describe` / `ui.read` | Inspect active document revision, component/slot tree, catalog ports, locks, and expanded validation diagnostics. |
-| `ui.preview_transaction` | Zero-side-effect multi-viewport dry run returning semantic diffs, text overflow, and clipping probes. |
-| `ui.commit` | Single-writer OCC atomic commit (`baseRevision`, canonical `requestId` hash covering `Scope` + `SafeArea`, forced `actor=Ai`). |
-| `ui.validate_and_repair` | Bounded deterministic layout auto-repair (`autoCommit=false` by default; enforces locks, scopes, and indirect-shift/occlusion guards). |
+| `ui.describe` | Inspect open documents, 17-widget/component/theme schemas, and data/action ports; additive M10.2 filters (`document`, `focusNodes`, `taskGoal`, `includeLayout`, `viewports`) emit compact `taskContext` (`-69.1%` payload). |
+| `ui.read` | Read canonical document JSON, current revision, and active locks. |
+| `ui.query_layout` | Evaluate multi-viewport rects, size-source provenance, text overflow, clipping, and focus counts without writing. |
+| `ui.preview_diff` | Zero-side-effect dry run returning semantic diffs, diagnostics, and multi-viewport layout probes. |
+| `ui.commit` | Single-writer OCC atomic commit (`expectedRevision`, canonical `requestId` hash covering `Scope` + `SafeArea`, forced `actor=Ai`). |
 | `ui.undo` / `ui.redo` | Forward-revision undo/redo with selective `targetRevision` rollback (AI cannot undo human revisions). |
-| `ui.set_lock` / `ui.save` | Manage `Position`/`Content`/`Style`/`Subtree` locks (including parts like `race/pause`); atomic save requires explicit `AllowAiDiskSave`. |
+| `ui.save` | Guarded atomic disk write (never implicit on commit; requires explicit `AllowAiDiskSave`). |
+| `ui.validate_and_repair` | Bounded deterministic overflow/narrow-screen/clip auto-repair (`autoCommit=false` default; returns structured `UiRepairFailureHandoff` with 0 writes on lock/scope/budget stop). |
 
 ---
 
@@ -98,7 +100,7 @@ Exposed when `--ui-session` or `--ui-dir` is active (see [UI System & Studio Edi
 > 1. **Ticket ≠ Success (3D):** Always call `authoring.drain_failures` and check your ticket before calling `authoring.apply_tracked`.
 > 2. **Use Tracked Apply:** Poll `authoring.apply_status` with your receipt ID until terminal (`Applied`, failed, or superseded). Paused runtimes hold apply until `control.step` / `control.resume`.
 > 3. **Authoring vs. Runtime World:** Use `authoring.*` + `apply_tracked` + `save_if_current` for persistent scene edits; `world.submit_transaction` is disposable.
-> 4. **UI Protected Nodes & Idempotency:** Never retry a `ui.*` `requestId` with changed payload, `Scope`, or viewport `SafeArea` (`RequestIdConflict`); edits that indirectly shift or interactively occlude locked controls are rejected across all write paths.
+> 4. **UI Protected Nodes, Templates & Idempotency:** Never retry a `ui.*` `requestId` with changed payload, `Scope`, or viewport `SafeArea` (`RequestIdConflict`); edits that indirectly shift or interactively occlude locked controls, or mutate shared component templates without `AllowSharedTemplateWrites`, are rejected across all write paths (with `UiRepairFailureHandoff` preserving drafts).
 > 5. **Asset Rebuilds Require Restart:** Durable build artifacts become active in Runtime only after an explicit local restart.
 
 ---
@@ -106,7 +108,7 @@ Exposed when `--ui-session` or `--ui-dir` is active (see [UI System & Studio Edi
 ## 5. Testing Atlantis MCP
 
 ```powershell
-# Fast CPU-only MCP unit, UI authoring (44/44), and package-policy tests
+# Fast CPU-only MCP unit, UI authoring (M5-M10), and package-policy tests
 ctest --test-dir build-mcp -C Release -L mcp -LE gpu --output-on-failure
 
 # Full live stdio MCP integration against real atlantis_runtime (requires Vulkan GPU)

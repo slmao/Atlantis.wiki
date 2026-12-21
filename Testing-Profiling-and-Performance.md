@@ -21,9 +21,9 @@ Always pass explicit CTest label or regex filters rather than a bare `ctest`:
 |---|---|---|
 | `ctest --test-dir build -C Debug -LE gpu --output-on-failure` | All CPU-only unit, boundary, schema, codec, UI (`csharp: ui-*`), authoring, CLI, and tool tests. | CPU only. |
 | `ctest --test-dir build -C Debug -L gpu --output-on-failure` | Vulkan frame execution, headless PNG goldens, GPU instancing/skinning, live `live-ui-batches`, `ruins-adventure-live`, `timed-racing-live`, and 2-process Remote/Editor/MCP tests. | Vulkan Windows GPU (`VVL = 0` fatal). |
-| `ctest --test-dir build -C Debug -R "^(csharp: rules\|csharp: ui-\|csharp: engine (ui-\|live-ui-batches\|ruins-adventure\|timed-racing))"` | Focused **UI System** gate (rules, 9 `ui-*` suites including `UiM71HardeningTests`, 6 headless + 3 live Vulkan GPU suites). | Vulkan GPU for the 3 live suites. |
-| `ctest --test-dir build-editor -C Release -L editor_app --output-on-failure` | Editor package policy, `UiEditorTests` & camera conformance (`1510/1510`), headless smoke, and live scene integration. | `-DATLANTIS_BUILD_EDITOR_APP=ON`. |
-| `ctest --test-dir build-mcp -C Release -L mcp --output-on-failure` | MCP 3D tool mappings (`2833/2833`), UI authoring tools (`44/44`), package policy, and live stdio integration. | `-DATLANTIS_BUILD_MCP=ON`. |
+| `ctest --test-dir build -C Debug -R "^(csharp: rules\|csharp: ui-\|csharp: engine (ui-\|live-ui-batches\|ruins-adventure\|timed-racing))"` | Focused **UI System** gate (`M1–M10`: rules, `ui-*` core/authoring/M7–M10 suites, `RpgInventory` M9, headless + live Vulkan GPU suites). | Vulkan GPU for the 3 live suites. |
+| `ctest --test-dir build-editor -C Release -L editor_app --output-on-failure` | Editor package policy, `UiEditorTests` (`M3–M10`) & camera conformance, headless `--smoke`/`--ui-smoke`, and live scene integration. | `-DATLANTIS_BUILD_EDITOR_APP=ON`. |
+| `ctest --test-dir build-mcp -C Release -L mcp --output-on-failure` | MCP 3D tool mappings, UI authoring tools (`M5–M10` closed 9-tool tier), package policy, and live stdio integration. | `-DATLANTIS_BUILD_MCP=ON`. |
 
 ### Enforced Invariant Tests
 
@@ -37,7 +37,7 @@ Always pass explicit CTest label or regex filters rather than a bare `ctest`:
 
 - **Headless PNG Goldens (`tests/image_regression/`, Spec 0011)**: Renders through the shared `OffscreenTarget → RenderTarget → Renderer` stack against committed reference goldens (AMD Radeon RX 7900 XT Windows baseline; copy `current_environment.sidecar.txt.example` → `current_environment.sidecar.txt`). Goldens regenerate only via standalone `golden_generator` with explicit human PR review ([ADR-0042](https://github.com/slmao/Atlantis/blob/main/docs/adr/0042-image-regression-testing-comparison-methodology-and-test-ownership-boundary.md)).
 - **Release `0 B` UI & Gameplay Benchmarks**:
-  - **UI Font/Batch Zero-Alloc (Spec 0252 `C5`)**: `Atlantis.Engine.Tests.dll ui-m7-runtime` in **Release** verifies `0 B` managed heap allocation across 1,000 forced `UiBatchBuilder` rebuilds with real OFL `.afont` atlases (after 200 warmup) + 200-reload 0 GPU handle leaks.
+  - **UI Zero-Alloc, `RpgInventory` & M10 Efficiency Benchmarks (Specs 0252, 0267, 0268)**: Release `Atlantis.Engine.Tests.dll` verifies **`0 B`** across 1,000 forced OFL `.afont` batch rebuilds (`ui-m7-runtime`), **`0 B/frame`** across 600 frames on 1,000-item `RpgInventory` (`poolCap = 36`, source vs `cooked/ui_package` replay parity), and 200-reload GPU `X-2` (`0` texture leaks); `Atlantis.Ui.Cli benchmark` emits `atlantis.ui_m10_benchmark/1` verifying `-50%` batch undos, `-69.1%` `ui.describe` payload, and `0 / 6` asset-protection violations.
   - **Gameplay Scale Stress & Profiling (Specs 0225, 0231, 0233)**: Deterministic `gameplay-bench` (1K–100K entities, 10K events/triggers, `0 B/tick` queries/EventBus), opt-in per-system `GameplayProfiler` (`atlantis.gameplay_profile/1`), and `IPlaytestTrace` (`atlantis.playtest_trace/1`).
 
 ---

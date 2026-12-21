@@ -33,7 +33,7 @@ flowchart LR
 | Option | Default | Effect |
 |---|---|---|
 | `ATLANTIS_BUILD_TESTS` | `ON` | Catch2 v3 native tests + C#/UI/Editor/MCP tests. |
-| `ATLANTIS_BUILD_EXAMPLES` | `ON` | Native & C# demos (`gameplay_demo`, `GameplayDemo`, `RuinsAdventure`, `TimedRacing`). |
+| `ATLANTIS_BUILD_EXAMPLES` | `ON` | Native & C# demos (`gameplay_demo`, `GameplayDemo`, `RuinsAdventure`, `TimedRacing`, `RpgInventory`). |
 | `ATLANTIS_BUILD_EDITOR_APP` | `OFF` | Builds Avalonia Windows Scene & Studio UI Editor (`src/editor_app/`). |
 | `ATLANTIS_BUILD_MCP` | `OFF` | Builds `Atlantis.Mcp` stdio server (`src/mcp/`). |
 | `ATLANTIS_REQUIRE_CSHARP` | `OFF` | Fails configure if matching `.NET 10.0.1xx` SDK is missing. |

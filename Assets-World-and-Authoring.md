@@ -20,7 +20,7 @@ Every cooked runtime artifact is little-endian, written atomically (temp + renam
 | **Material** | `.amat` | Closed `MaterialKind` (`UnlitTextured`..`PbrAnisotropic`), alpha modes, emissive HDR, texture GUIDs, samplers. |
 | **Environment** | `.aenv` | Prefiltered IBL diffuse irradiance, cubemap-pyramid specular (v3 Smith-Joint GGX), sky radiance, BRDF LUT. |
 | **Skin & Animation** | `.askin` / `.aanim` | Companion glTF 2.0 skeletal rig and keyframe animation tracks (Spec 0211), driving GPU vertex skinning (Spec 0251). |
-| **UI Font & Screens** | `.afont` / `.ui.json` | Deterministic SHA-256 CJK/ASCII RGBA8 font atlases (`atlantis_font_baker`) and declarative UI documents/components/themes/catalogs (`atlantis.ui/1`, Specs 0237–0252). |
+| **UI Font & Screens** | `.afont` / `.ui.json` | Deterministic SHA-256 CJK/ASCII RGBA8 font atlases (`atlantis_font_baker`) and declarative UI documents/components/themes/catalogs (`atlantis.ui/1`, Specs 0237–0268). |
 | **Gameplay Sidecar** | `.scene_components.json` | Per-scene `atlantis.scene_components/1` `[AtlantisComponent]` & `BoxCollider`/`TriggerBox` data validated zero-load against PE metadata (Specs 0218, 0221). |
 
 <p align="center">
