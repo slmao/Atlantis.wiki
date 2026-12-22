@@ -29,6 +29,16 @@
   </tr>
   <tr>
     <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/ui/demo_rpg_inventory_vulkan.webp" alt="RPG Inventory live Vulkan 1000-item grid, zh-CN, ConfirmDialog modal and 3-slot equipment" width="460"/><br/>
+      <em><strong>RPG Inventory Sample (Animated Vulkan)</strong> — 1,000-item <code>ItemSlot@1.0.0</code>, <code>0 B/f</code> &amp; <code>VVL=0</code> (<a href="RPG-Inventory-Sample">Sample</a>)</em>
+    </td>
+    <td align="center" width="50%">
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/ui/ui_studio_rpg_batch_review.webp" alt="Studio UI Editor M10-R multi-select Batch Inspector and live Review queue" width="460"/><br/>
+      <em><strong>Studio Multi-Select &amp; Live Review (M10-R)</strong> — <code>Ctrl</code>/<code>Shift</code> Batch Inspector + AI Review queue (<a href="UI-System">Guide</a>)</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
       <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/ui/demo_ruins_vulkan.webp" alt="RuinsAdventure live Vulkan 3D game with EN/zh-CN UI" width="460"/><br/>
       <em><strong>3D C# Game + UI Runtime (Animated)</strong> — Live Vulkan <code>RuinsAdventure</code> (<code>VVL=0</code>)</em>
     </td>
@@ -45,7 +55,7 @@
 
 - **Modern Vulkan RenderGraph Pipeline**: Shared windowed/headless HDR pipeline supporting Forward (Windows & Android) and opt-in **Windows Deferred**, Burley/Smith-Joint GGX PBR (Clearcoat, Sheen, Anisotropy), 4-cascade CSM `5×5` Tent PCF, Full-Res Temporal GTAO, Deferred Multi-Bounce Temporal SSGI, Perceptual Variance TAA, Far DoF, Planar Reflection, Static Mesh GPU Instancing, GPU Skeletal Skinning, and a batched 2D `UiOverlayPass`.
 - **Managed C# Game Runtime & Standalone CLI**: Local C11 ABI (`atlantis_runtime_capi` v1.12) hosting zero-NuGet `Atlantis.Engine` (source-generated `[AtlantisComponent]`, sparse-set `SystemScheduler`, `EventBus`, `PhysicsWorld`, `AnimationGraph`, `AsyncAssetLoader`, stereo-panned `IAudioView`, `IPlaytestTrace`) with `atlantis_project` (`create / build / run / test / publish`) for zero-SDK Windows & Android packages.
-- **Declarative Zero-Alloc UI System (`UI-M1`–`UI-M10`)**: Pure-managed `Atlantis.Ui.Core` (**17 core widgets**, responsive layout, `$param:` components/gears, 5-tier overlays, timelines, DnD/touch/gamepad, `O(visible)` virtualized scroll, Release `0 B/frame`) + single-writer OCC `Atlantis.Ui.Authoring`, official `RpgInventory` sample, and **Studio UI Editor** (`Atlantis.Editor --ui`, batch editing, `Timeline`, `Review`).
+- **Declarative Zero-Alloc UI System (`UI-M1`–`UI-M10R`)**: Pure-managed `Atlantis.Ui.Core` (**17 core widgets**, responsive layout, `$param:` components/gears, 5-tier overlays, timelines, DnD/touch/gamepad, `O(visible)` virtualized scroll, Release `0 B/frame` steady state & alternating scroll) + fail-closed single-writer OCC `Atlantis.Ui.Authoring`, official [RPG Inventory Sample](RPG-Inventory-Sample), and **Studio UI Editor** (`Atlantis.Editor --ui`, `Ctrl`/`Shift` batch editing, `Timeline`, live `Review`).
 - **Windows Scene & UI Editors**: Out-of-process .NET 10 Avalonia desktop workspace (`Atlantis.Editor`) with embedded Vulkan viewport, gizmos & planar handles, Rendering & Post Processing workbench, one-click RenderDoc capture, `--project` Gameplay Schema Inspector, Playtest, and standalone/docked UI authoring.
 - **Uniform Machine-Operable Ecosystem**: Standalone `atlantis` CLI, `Atlantis.Ui.Cli` (incl. M10 `benchmark`), C++/C# SDKs, Editor App, and **`atlantis-mcp`** (3D + mode-gated 9-tool `ui.*` task-scoped preview-by-default tier) share the same audited boundaries with fatal Vulkan Validation Layers and a hardware-profiled Performance Gate.
 
@@ -71,7 +81,8 @@
 | **[Rendering Features](Rendering-Features)** | RenderGraph HDR pipeline, Forward vs. Deferred, PBR/IBL v3, CSM, GTAO, SSGI, TAA, DoF, GPU Instancing, GPU Skinning, and visual comparisons. |
 | **[Assets, World & Authoring](Assets-World-and-Authoring)** | Deterministic binary assets (`.amesh`/`.ascene`/`.atex`/`.amat`/`.aenv`/`.askin`/`.aanim`/`.afont`), offline tools, schema reflection, ECS bake, and `AuthoringSession`. |
 | **[Windows Editor](Windows-Editor)** | Scene Editor UI, `--project` gameplay workflows, shortcuts, gizmos, Rendering & Post Processing panel, RenderDoc capture, Playtest, and recovery. |
-| **[UI System & Studio Editor](UI-System)** | Declarative UI architecture (`M1–M10`), 17 core widgets, responsive/overlay/timeline/DnD runtime, Studio Editor (`--ui`) batch & review workflows, official `RpgInventory` sample, and M10 benchmark. |
+| **[UI System & Studio Editor](UI-System)** | Declarative UI architecture (`M1–M10R`), 17 core widgets, responsive/overlay/timeline/DnD runtime, Studio Editor (`--ui`) multi-select batch & live review workflows, and M10/M10-R benchmark. |
+| **[RPG Inventory Sample](RPG-Inventory-Sample)** | Official 1,000-item RPG Inventory & Equipment showcase (`examples/csharp/RpgInventory/`): live Vulkan wide/narrow/modal captures, Studio authoring, `0 B/frame` scroll, and `ConfirmToken` anti-mis-equip. |
 | **[Runtime & CLI Reference](Runtime-and-CLI-Reference)** | `atlantis_runtime`, `atlantis` CLI, `Atlantis.Ui.Cli`, and `atlantis_project` flags, JSON envelopes, exit codes, command groups, and automation recipes. |
 | **[Remote Protocol & SDKs](Remote-Protocol-and-SDKs)** | `atlantis.remote/1` wire protocol, local `atlantis_runtime_capi` v1.12 C# runtime host, `atlantis.ui_authoring/1` loopback, and C++/C# SDK examples. |
 | **[MCP Server](MCP-Server)** | `atlantis-mcp` stdio setup, 3D scene tools, mode-gated 9-tool `ui.*` task-scoped preview-only tier, live co-editing demo, and mandatory agent settlement rules. |

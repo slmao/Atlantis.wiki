@@ -11,6 +11,7 @@
 #### Editors & UI System
 - [Windows Editor](Windows-Editor)
 - **[UI System & Studio Editor](UI-System)**
+- [RPG Inventory Sample](RPG-Inventory-Sample)
 
 #### Automation, CLI, SDKs & MCP
 - [Runtime & CLI Reference](Runtime-and-CLI-Reference)
