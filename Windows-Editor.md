@@ -1,6 +1,6 @@
 # Windows Editor
 
-**Atlantis Editor App** (`src/editor_app/`, executable `Atlantis.Editor.exe`) is Atlantis's out-of-process **.NET 10 Avalonia** desktop editor on Windows. It embeds the Vulkan viewport as a Win32 child window (`--parent-window <HWND>`) and communicates exclusively through the **Atlantis C# SDK** over `atlantis.remote/1` — zero native engine linkage and zero editor-only backdoors. It also hosts the built-in **[Studio UI Editor](UI-System)** (`--ui` standalone or `Window → UI Editor`).
+**Atlantis Editor App** (`src/editor_app/`, executable `Atlantis.Editor.exe`) is Atlantis's out-of-process **.NET 10 Avalonia** desktop editor on Windows. It embeds the Vulkan viewport as a Win32 child window (`--parent-window <HWND>`) and communicates exclusively through the **Atlantis C# SDK** over `atlantis.remote/1` — zero native engine linkage and zero editor-only backdoors. It also hosts the built-in **[Studio UI Editor](UI-System)** (`--ui` standalone or `Window → UI Editor`) and **[Animation Editor](Animation-System)** (`Window → Animation Editor`).
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/editor_workspace.png" alt="Atlantis Windows Editor main workspace with custom title bar and Bistro scene" width="940"/>
@@ -119,6 +119,20 @@ cmake --build build-editor --config Release
     <td width="45%">
       The same <code>Atlantis.Editor</code> executable includes the full <strong>Studio UI Editor</strong> sharing <code>CombinedUndoRouter</code> (<code>UndoLane.Ui</code>) and <code>EditorVisuals</code> styling: 17 core widgets, real OFL <code>.afont</code> canvas, multi-tab draft isolation, component part drag &amp; multi-select batch authoring (<code>1 Undo</code>/doc), <code>F8</code> diagnostic jump, <code>Timeline</code> scrubber, per-doc <code>Review</code> queue, live <code>EN/中文</code> switching, and loopback AI co-editing.<br/><br/>
       👉 See the dedicated <strong><a href="UI-System">UI System &amp; Studio Editor Guide</a></strong>.
+    </td>
+  </tr>
+</table>
+
+### Built-In Animation Editor (`Window → Animation Editor`)
+
+<table>
+  <tr>
+    <td width="55%">
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/anim_editor_controller.webp" alt="Animation Editor Controller Graph, 1D blend axis, UpperBody bone mask tree, and loopback server" width="500"/>
+    </td>
+    <td width="45%">
+      <code>AnimationEditorWindow</code> provides three strictly separated modes built over Avalonia-free <code>Atlantis.Editor.Model</code>: <strong>Clip</strong> (isolated absolute-time scrub, skeleton/root trajectory overlay, slices, locked multi-track events), <strong>Controller</strong> (state graph with <code>1 Drag = 1 Undo</code>, 1D blend axis preview, <code>UpperBody</code> bone-mask tree, socket preview, slot tests, and live <code>atlantis.anim.authoring/1</code> loopback), and read-only <strong>Playtest Observe</strong> (300-tick scrubber, missed-edge condition explanations, and report jump navigation).<br/><br/>
+      👉 See the dedicated <strong><a href="Animation-System">Animation System &amp; Editor Guide</a></strong>.
     </td>
   </tr>
 </table>

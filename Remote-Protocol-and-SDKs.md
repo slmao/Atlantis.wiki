@@ -15,15 +15,15 @@ flowchart LR
         Game["GameLogic (RuinsAdventure / TimedRacing / RpgInventory)"]
         Eng["Atlantis.Engine (+ Ui.Core)"]
     end
-    subgraph UiEdit["UI Co-Editing Clients"]
-        UiEd["Studio UI Editor (--ui)"]
-        McpUi["Atlantis MCP (ui.*)"]
-        UiCli["Atlantis.Ui.Cli"]
+    subgraph UiEdit["UI & Animation Co-Editing Clients"]
+        UiEd["Studio UI & Animation Editor"]
+        McpUi["Atlantis MCP (ui.* / anim.*)"]
+        UiCli["Atlantis.Ui.Cli / Animation.Cli"]
     end
 
     OutOfProc -- "TCP 127.0.0.1<br/>atlantis.remote/1 (JSON-lines)" --> RT["atlantis_runtime"]
-    Game --> Eng -- "Pure C11 P/Invoke<br/>atlantis_runtime_capi v1.12" --> RT
-    McpUi & UiCli -- "TCP 127.0.0.1<br/>atlantis.ui_authoring/1" --> UiEd
+    Game --> Eng -- "Pure C11 P/Invoke<br/>atlantis_runtime_capi v1.17" --> RT
+    McpUi & UiCli -- "TCP 127.0.0.1<br/>ui_authoring/1 & anim.authoring/1" --> UiEd
 ```
 
 ---
@@ -45,14 +45,14 @@ Full descriptive specification: [`docs/architecture/remote_protocol.md`](https:/
 
 ---
 
-## 2. Local C# Game Runtime (`Atlantis.Engine` & `atlantis_runtime_capi` v1.12)
+## 2. Local C# Game Runtime (`Atlantis.Engine` & `atlantis_runtime_capi` v1.17)
 
-For shipped games (`examples/csharp/RuinsAdventure`, `examples/csharp/TimedRacing`, `examples/csharp/RpgInventory`, Android APKs), gameplay runs **in-process** through the frozen pure-C11 `atlantis_runtime_capi` v1.12 boundary (`src/runtime/capi/`) wrapped by zero-NuGet **`Atlantis.Engine`** (Specs 0205–0238, 0243, 0251, 0265, 0267):
+For shipped games (`examples/csharp/RuinsAdventure`, `examples/csharp/TimedRacing`, `examples/csharp/RpgInventory`, Android APKs), gameplay runs **in-process** through the additive pure-C11 `atlantis_runtime_capi` v1.17 boundary (`src/runtime/capi/`) wrapped by zero-NuGet **`Atlantis.Engine`** (Specs 0205–0238, 0243, 0251, 0265, 0267, 0271–0285):
 
-- **Fixed-Step & Render-Rate Loop**: Deterministic `IGameModule.OnFixedUpdate` + render-rate `OnUpdate` (`InterpolationAlpha`), batched transform/lifecycle C ABI fast paths, sparse `atlantis.input_replay/1` headless replay, and `IPlaytestTrace` / `GameplayProfiler`.
-- **Zero-NuGet Gameplay Toolkit**: Roslyn `[AtlantisComponent]` source generator, sparse-set `ComponentStore` + zero-alloc `Query<T1..T4>` / `SystemScheduler` / `IEventBus`, deterministic `PhysicsWorld` + `CharacterController`, `EntityBehaviour`, `AnimationGraph` + `IAnimationView.PlayBatch`, two-stage `AsyncAssetLoader`, `ISaveStore`, `IAudioView` (XAudio2 / Android AAudio), `IRenderDiagnostics` (GPU frame timing + PNG capture), and **`IGameContext.Ui`** (`Atlantis.Ui.Core`, `0 B/frame`).
+- **Fixed-Step & Render-Rate Loop**: Deterministic `IGameModule.OnFixedTick` + render-rate `OnUpdate` (`InterpolationAlpha`), batched transform/lifecycle C ABI fast paths, sparse `atlantis.input_replay/1` headless replay, and `IPlaytestTrace` / `GameplayProfiler`.
+- **Zero-NuGet Gameplay Toolkit**: Roslyn `[AtlantisComponent]` source generator, sparse-set `ComponentStore` + zero-alloc `Query<T1..T4>` / `SystemScheduler` / `IEventBus`, deterministic `PhysicsWorld` + `CharacterController`, `EntityBehaviour`, **Animation V1** (`AnimationGraph` / `AnimatorHost` / `AnimationGraphLoader` / `IAnimationView` + optional `IAnimationPoseView` v1.14 & `IAnimationLayerView` v1.16 + 300-tick `AnimatorTraceRecorder`), two-stage `AsyncAssetLoader`, `ISaveStore`, `IAudioView` (XAudio2 / Android AAudio), `IRenderDiagnostics`, and **`IGameContext.Ui`** (`Atlantis.Ui.Core`, `0 B/frame`).
 
-See [`docs/sdk-quickstart.md`](https://github.com/slmao/Atlantis/blob/main/docs/sdk-quickstart.md) and [UI System](UI-System).
+See [`docs/sdk-quickstart.md`](https://github.com/slmao/Atlantis/blob/main/docs/sdk-quickstart.md), [UI System](UI-System), and [Animation System](Animation-System).
 
 ---
 
@@ -113,6 +113,7 @@ var catalog = session.Assets.List();
 
 ---
 
-## 4. UI Authoring Loopback (`atlantis.ui_authoring/1`)
+## 4. UI & Animation Authoring Loopbacks (`atlantis.ui_authoring/1` & `atlantis.anim.authoring/1`)
 
-`Atlantis.Editor --ui` hosts a loopback-only JSON-RPC session (`ui-session.json`) over `atlantis.ui_authoring/1` for `Atlantis.Ui.Cli` and `Atlantis.Mcp --ui-session`. All writes enforce single-writer OCC (`expectedRevision`), idempotent `requestId` payload/scope/safe-area hashing, locks, task-scoped `ui.describe` filtering, per-document review handoff, and preview-only + `AllowSharedTemplateWrites=false` default ceilings (Specs 0237, 0249, 0252, 0254, 0268).
+- **`atlantis.ui_authoring/1`**: `Atlantis.Editor --ui` hosts a loopback-only JSON-RPC session (`ui-session.json`) for `Atlantis.Ui.Cli` and `Atlantis.Mcp --ui-session` with single-writer OCC, locks, task-scoped `ui.describe`, per-document review handoff, and preview-only + `AllowSharedTemplateWrites=false` default ceilings (Specs 0237, 0249, 0252, 0254, 0268–0275).
+- **`atlantis.anim.authoring/1`**: `AnimationEditorWindow` hosts a parallel loopback-only JSON-RPC session (`anim-session.json`) for `Atlantis.Animation.Cli --session` and `Atlantis.Mcp --anim-session` enforcing single-writer OCC (`expectedRevision`/`StaleRevision`), idempotent `requestId`, narrowing `AnimScope`, human lock guards (`TargetLocked`), and forward-revision selective undo (Specs 0271, 0277–0285; [Animation System](Animation-System)).

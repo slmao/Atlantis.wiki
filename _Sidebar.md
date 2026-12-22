@@ -8,9 +8,10 @@
 - [Rendering Features](Rendering-Features)
 - [Assets, World & Authoring](Assets-World-and-Authoring)
 
-#### Editors & UI System
+#### Editors, UI & Animation
 - [Windows Editor](Windows-Editor)
 - **[UI System & Studio Editor](UI-System)**
+- **[Animation System & Editor](Animation-System)**
 - [RPG Inventory Sample](RPG-Inventory-Sample)
 
 #### Automation, CLI, SDKs & MCP

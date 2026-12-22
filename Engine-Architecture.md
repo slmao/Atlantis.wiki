@@ -9,16 +9,21 @@ Atlantis enforces **hard compile/link module boundaries** verified by automated 
 ```mermaid
 flowchart TB
     subgraph ManagedApps["Managed Apps & Tools (.NET 10, outside native graph)"]
-        EditorApp["Atlantis Editor App<br/>(Scene + Studio UI Editor)"]
-        MCP["Atlantis MCP<br/>(3D + 9-Tool ui.* stdio)"]
+        EditorApp["Atlantis Editor App<br/>(Scene + Studio UI + Animation Editor)"]
+        MCP["Atlantis MCP<br/>(3D + 9-Tool ui.* + 11-Tool anim.*)"]
         UiCli["Atlantis.Ui.Cli<br/>(SDK-Isolated UI Tool)"]
+        AnimCli["Atlantis.Animation.Cli<br/>(Compile · Package · Compare · Batch-Verify)"]
         CSharpSDK["Atlantis.Gameplay<br/>(Remote C# SDK · 0 NuGet)"]
         UiAuth["Atlantis.Ui.Authoring<br/>(Single-Writer OCC · Batch · Review · 0 NuGet)"]
+        AnimAuth["Atlantis.Animation.Authoring<br/>(Single-Writer OCC · Compiler · Simulator · 0 NuGet)"]
         EditorApp --> CSharpSDK
         EditorApp --> UiAuth
+        EditorApp --> AnimAuth
         MCP --> CSharpSDK
         MCP --> UiAuth
+        MCP --> AnimAuth
         UiCli --> UiAuth
+        AnimCli --> AnimAuth
     end
 
     subgraph ManagedRuntime["Local Managed Game Host (.NET 10 · 0 NuGet)"]
@@ -46,7 +51,7 @@ flowchart TB
     end
 
     subgraph RuntimeRoot["Composition Root"]
-        CAPI["atlantis_runtime_capi (Pure C11 v1.12)"]
+        CAPI["atlantis_runtime_capi (Pure C11 v1.17)"]
         Runtime["Atlantis Runtime<br/>(atlantis_runtime_host + atlantis_runtime)"]
         CAPI --> Runtime
     end
@@ -92,7 +97,7 @@ flowchart TB
 | **Shader / Asset System** | Slang→SPIR-V reflection (`src/shader_system/`); deterministic `.amesh`/`.ascene`/`.atex`/`.amat`/`.aenv`/`.askin`/`.aanim` (`src/asset_system/`). | Core-only (`AssetSystem` never depends on `World` or GPU). |
 | **World** (`src/world/`) | 16 KiB Archetype/Chunk ECS, `bakeScene()`, and GUID-addressed `RuntimeWorldAccess`. | Core + narrow Asset System value types only. |
 | **Connection / Authoring / Remote** | Uniform interfaces (`Runtime`/`Control`/`Authoring`/`Assets`), `AuthoringSession`, and loopback `atlantis.remote/1` RPC. | No Runtime/ECS/GPU coupling; server linked only by `atlantis_runtime`. |
-| **Runtime & C ABI** (`src/runtime/`) | Composition root (`atlantis_runtime_host`, `atlantis_runtime`) + pure-C11 **`atlantis_runtime_capi`** (v1.12, `src/runtime/capi/`). | Nothing may depend on `Runtime` except its C ABI facade. |
+| **Runtime & C ABI** (`src/runtime/`) | Composition root (`atlantis_runtime_host`, `atlantis_runtime`) + pure-C11 **`atlantis_runtime_capi`** (v1.17, `src/runtime/capi/`). | Nothing may depend on `Runtime` except its C ABI facade. |
 | **Host-Only Tools** (`src/tools/`) | `atlantis_shader_compiler`, `atlantis_asset_cooker`, `atlantis_gltf_importer`, `atlantis_sdk_codegen`, `atlantis_font_baker`, `atlantis_project`, `atlantis_doctor`. | Windows host-only (never declared on Android). |
 
 ### Managed Libraries & Apps (.NET 10)
@@ -103,9 +108,10 @@ flowchart TB
 | **Atlantis.Engine** (+ Generators) | `src/csharp/Atlantis.Engine/` | Local C# gameplay host over `atlantis_runtime_capi` (`Native/` quarantined): Roslyn `[AtlantisComponent]`, sparse-set ECS, `PhysicsWorld`, `AnimationGraph`, `AsyncAssetLoader`, `IUiView`, `IPlaytestTrace`. | **0 NuGet** (`check_csharp_rules.cmake`). |
 | **Atlantis.Ui.Core** | `src/csharp/Atlantis.Ui.Core/` | Runtime 17-widget UI document/component/theme/catalog/binding/responsive-layout/CJK/overlay/timeline/DnD/gamepad/virtual-list/batch engine. | **0 NuGet**, zero OS/Vulkan deps; ships in games. |
 | **Atlantis.Ui.Authoring / Cli** | `src/csharp/Atlantis.Ui.*/` | Single-writer OCC session, locks, batch ops, task-scoped context, preview diff, auto-repair, review queue, loopback server, offline CLI packager & benchmark. | **0 NuGet**; never shipped in published games. |
+| **Atlantis.Animation.Authoring / Cli** | `src/csharp/Atlantis.Animation.*/` | Single-writer OCC controller/clip-metadata sessions, skeleton library/reimport diff, compiler/packager, deterministic simulator & A/B compare, loopback server (`atlantis.anim.authoring/1`), and `batch-verify` CLI. | **0 NuGet**; never referenced by `Atlantis.Engine` or shipped in published games. |
 | **Atlantis.Android** | `src/csharp/Atlantis.Android/` | `net10.0-android` host binding `libatlantis_runtime_capi.so` (`arm64-v8a`), touch, lifecycle, APK packaging. | **0 NuGet**. |
-| **Atlantis.Editor** (+ Model) | `src/editor_app/` | Avalonia Windows Scene Editor + Studio UI Editor (`Atlantis.Editor.Model` is 100% Avalonia-free). | Pinned allow-list (`packages.lock.json`). |
-| **Atlantis.Mcp** | `src/mcp/Atlantis.Mcp/` | Stdio MCP server exposing 3D tools + mode-gated 9-tool `ui.*` tier. | Single pinned package (official MCP C# SDK). |
+| **Atlantis.Editor** (+ Model) | `src/editor_app/` | Avalonia Windows Scene Editor, Studio UI Editor & Animation Editor (`Atlantis.Editor.Model` is 100% Avalonia-free). | Pinned allow-list (`packages.lock.json`). |
+| **Atlantis.Mcp** | `src/mcp/Atlantis.Mcp/` | Stdio MCP server exposing 3D tools + mode-gated 9-tool `ui.*` & 11-tool `anim.*` tiers. | Single pinned package (official MCP C# SDK). |
 
 ---
 

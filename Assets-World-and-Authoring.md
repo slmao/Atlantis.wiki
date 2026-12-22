@@ -19,7 +19,7 @@ Every cooked runtime artifact is little-endian, written atomically (temp + renam
 | **Texture** | `.atex` | `Rgba8Srgb`/`Rgba8Unorm` PNGs and full mip-chain **BC7 DDS** passthrough (`.atex` v3). |
 | **Material** | `.amat` | Closed `MaterialKind` (`UnlitTextured`..`PbrAnisotropic`), alpha modes, emissive HDR, texture GUIDs, samplers. |
 | **Environment** | `.aenv` | Prefiltered IBL diffuse irradiance, cubemap-pyramid specular (v3 Smith-Joint GGX), sky radiance, BRDF LUT. |
-| **Skin & Animation** | `.askin` / `.aanim` | Companion glTF 2.0 skeletal rig and keyframe animation tracks (Spec 0211), driving GPU vertex skinning (Spec 0251). |
+| **Skin & Animation** | `.askin` / `.aanim` / `.anim*.json` | Companion glTF 2.0 skeletal rig and keyframe tracks (Spec 0211) driving GPU vertex skinning (Spec 0251), plus Animation V1 persistent `ClipId` libraries (`atlantis.anim_library/1`), clip metadata (`atlantis.anim_clip_meta/1`), controllers (`atlantis.anim_controller/1`), override maps, character bindings, and standalone packages (`atlantis.anim_package/1`, Specs 0271–0285 — see [Animation System](Animation-System)). |
 | **UI Font & Screens** | `.afont` / `.ui.json` | Deterministic SHA-256 CJK/ASCII RGBA8 font atlases (`atlantis_font_baker`) and declarative UI documents/components/themes/catalogs (`atlantis.ui/1`, Specs 0237–0268). |
 | **Gameplay Sidecar** | `.scene_components.json` | Per-scene `atlantis.scene_components/1` `[AtlantisComponent]` & `BoxCollider`/`TriggerBox` data validated zero-load against PE metadata (Specs 0218, 0221). |
 
@@ -39,7 +39,7 @@ Every cooked runtime artifact is little-endian, written atomically (temp + renam
 |---|---|
 | **`atlantis_shader_compiler`** | Invokes `slangc` + mandatory `spirv-val`, transforms reflection JSON, validates descriptor contracts, and emits `shader_manifest.json` + `.spv` atomically. |
 | **`atlantis_asset_cooker`** | Cooks meshes, scenes, textures (PNG/BC7 DDS), materials, and `.aenv` v3; supports `assemble-catalog`, `lookup`, `mint-guid`, and per-GUID `--stamp` incremental cooking. |
-| **`atlantis_gltf_importer`** | Parses glTF 2.0 `.gltf` and native binary **`.glb`** (Spec 0240, extracting embedded images) + skeletal skins/animations (Spec 0211), overlays, and structural reimport reviews. |
+| **`atlantis_gltf_importer`** | Parses glTF 2.0 `.gltf` and native binary **`.glb`** (Spec 0240, extracting embedded images) + skeletal skins/animations (Spec 0211), overlays, structural reimport reviews, persistent `ClipId` libraries (`--existing-library`), and meshless animation-only appends (`--append-to-library`, Spec 0273). |
 | **`atlantis_font_baker`** | Bakes TTF/OTF fonts via `stb_truetype` into deterministic SHA-256 `.afont/1` manifests and RGBA8 PNG atlas pages (Spec 0238). |
 | **`atlantis_sdk_codegen`** | Generates staleness-checked C++ (`generated/world.h`) and C# (`Generated/World.g.cs`) typed bindings from schema tables. |
 | **`atlantis_project` & `atlantis_doctor`** | CMake-free standalone game CLI (`create / build / run / test / check / import-gltf / publish` for Windows & Android) with incremental UI/asset stamp caching and prerequisite diagnostics (Specs 0203, 0206, 0209, 0223, 0245). |
