@@ -80,7 +80,7 @@ Exposed when `--anim-session` or `--anim-dir` is active (see **[Animation System
 | `anim.describe` / `anim.read` | Inspect open controllers, revisions, semantic hashes, compatible libraries, locks, and session policy. |
 | `anim.validate` / `anim.preview_diff` | Dry-compile controllers or preview candidate operations with semantic diffs and zero revision mutation. |
 | `anim.simulate` / `anim.compare` / `anim.inspect` | Run fixed-step simulation, deterministic A/B weight/phase/event comparison, or inspect states/masks/sockets/missed-edge condition explanations + Editor jump targets. |
-| `anim.commit` / `anim.undo` / `anim.redo` / `anim.save` | Single-writer OCC atomic commit (`expectedRevision`, idempotent `requestId`, `TargetLocked` guard), forward-revision selective undo/redo preserving independent human edits, and explicit atomic disk save. |
+| `anim.commit` / `anim.undo` / `anim.redo` / `anim.save` | Single-writer OCC atomic commit (`expectedRevision`, idempotent `requestId`, `TargetLocked` guard), policy/lock-enforced forward-revision selective undo & LIFO redo preserving independent human edits and nested subtrees, and explicit atomic disk save. |
 
 ---
 
