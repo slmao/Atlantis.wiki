@@ -43,8 +43,8 @@
       <em><strong>Animation V1 (Animated Vulkan)</strong> — 1D Blend, UpperBody Mask, Bone Socket &amp; <code>VVL=0</code> (<a href="Animation-System">Guide</a>)</em>
     </td>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/demo_anim_editor_controller.webp" alt="Animation Editor Controller Graph, 1D blend axis, UpperBody bone mask tree, and Playtest Observe scrubber" width="460"/><br/>
-      <em><strong>Animation Editor (Animated)</strong> — State Graph, Bone Masks, Slots &amp; Playtest Debug (<a href="Animation-System">Guide</a>)</em>
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/anim_editor_controller.webp" alt="Studio Animation Editor dot-grid Bezier State Graph, Live Pose PiP, Bone Masks, Sockets and Debug Cockpit" width="460"/><br/>
+      <em><strong>Studio Animation Editor (Spec 0297)</strong> — Bezier State Graph, Live Pose PiP, Masks &amp; Debug (<a href="Animation-System">Guide</a>)</em>
     </td>
   </tr>
   <tr>
@@ -67,7 +67,7 @@
 - **Managed C# Game Runtime & Standalone CLI**: Local C11 ABI (`atlantis_runtime_capi` v1.17) hosting zero-NuGet `Atlantis.Engine` (source-generated `[AtlantisComponent]`, sparse-set `SystemScheduler`, `EventBus`, `PhysicsWorld`, `AnimationGraph`/`AnimatorHost`, `AsyncAssetLoader`, stereo-panned `IAudioView`, `IPlaytestTrace`) with `atlantis_project` (`create / build / run / test / publish`) for zero-SDK Windows & Android packages.
 - **Animation System V1 (`A0`–`A6` + Audit Hardening)**: Deterministic multi-loop & zero-pop interrupt clocks, persistent `ClipId` libraries & two-stage multi-part sharing, **1D Blend Motion** with shared gait phase, **UpperBody Bone Masks**, prioritized one-shot overlay slots, zero-lag pre-IBM bone sockets, `0 B/tick` steady state (64 mixed animators) + **`0`-alloc steady-state C++ `prepareGpuPalette()`** (`64 × 13-part`), dynamic hero + 60 Hz GPU SSBO crowd coexistence (`1,000` crowd + 1 hero, `VVL=0`), standalone package integration in **`RuinsAdventure`**, Avalonia **`AnimationEditorWindow`** (`Clip` / `Controller` / `Debug` report-import `PlaytestObserve`), `Atlantis.Animation.Cli`, and closed **11-tool `anim.*` MCP tier** ([Guide](Animation-System)).
 - **Declarative Zero-Alloc UI System (`UI-M1`–`UI-M10R`)**: Pure-managed `Atlantis.Ui.Core` (**17 core widgets**, responsive layout, `$param:` components/gears, 5-tier overlays, timelines, DnD/touch/gamepad, `O(visible)` virtualized scroll, Release `0 B/frame` steady state & alternating scroll) + fail-closed single-writer OCC `Atlantis.Ui.Authoring`, official [RPG Inventory Sample](RPG-Inventory-Sample), and **Studio UI Editor** (`Atlantis.Editor --ui`, `Ctrl`/`Shift` batch editing, `Timeline`, live `Review`).
-- **Windows Scene, UI & Animation Editors**: Out-of-process .NET 10 Avalonia desktop workspace (`Atlantis.Editor`) with embedded Vulkan viewport, gizmos & planar handles, Rendering & Post Processing workbench, one-click RenderDoc capture, `--project` Gameplay Schema Inspector, Playtest, Studio UI Editor, and **`AnimationEditorWindow`**.
+- **Windows Scene, UI & Animation Editors**: Out-of-process .NET 10 Avalonia desktop workspace (`Atlantis.Editor`) with embedded Vulkan viewport, gizmos & planar handles, Rendering & Post Processing workbench, one-click RenderDoc capture, `--project` Gameplay Schema Inspector, Playtest, **Studio UI Editor** (`--ui`), and **Studio Animation Editor** (`--anim`, Spec 0297).
 - **Uniform Machine-Operable Ecosystem**: Standalone `atlantis` CLI, `Atlantis.Ui.Cli`, `Atlantis.Animation.Cli`, C++/C# SDKs, Editor App, and **`atlantis-mcp`** (3D + mode-gated 9-tool `ui.*` + 11-tool `anim.*` tiers) share the same audited boundaries with fatal Vulkan Validation Layers and a hardware-profiled Performance Gate.
 
 ---

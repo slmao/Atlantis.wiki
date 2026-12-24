@@ -1,6 +1,6 @@
 # Windows Editor
 
-**Atlantis Editor App** (`src/editor_app/`, executable `Atlantis.Editor.exe`) is Atlantis's out-of-process **.NET 10 Avalonia** desktop editor on Windows. It embeds the Vulkan viewport as a Win32 child window (`--parent-window <HWND>`) and communicates exclusively through the **Atlantis C# SDK** over `atlantis.remote/1` — zero native engine linkage and zero editor-only backdoors. It also hosts the built-in **[Studio UI Editor](UI-System)** (`--ui` standalone or `Window → UI Editor`) and **[Animation Editor](Animation-System)** (`Window → Animation Editor`).
+**Atlantis Editor App** (`src/editor_app/`, executable `Atlantis.Editor.exe`) is Atlantis's out-of-process **.NET 10 Avalonia** desktop editor on Windows. It embeds the Vulkan viewport as a Win32 child window (`--parent-window <HWND>`) and communicates exclusively through the **Atlantis C# SDK** over `atlantis.remote/1` — zero native engine linkage and zero editor-only backdoors. It also hosts the built-in **[Studio UI Editor](UI-System)** (`--ui` standalone or `Window → UI Editor`) and **[Studio Animation Editor](Animation-System)** (`--anim` standalone or `Window → Animation Editor`).
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/slmao/Atlantis/main/docs/images/editor_workspace.png" alt="Atlantis Windows Editor main workspace with custom title bar and Bistro scene" width="940"/>
@@ -49,6 +49,9 @@ cmake --build build-editor --config Release
 
 # Standalone Studio UI Editor (no 3D runtime required)
 .\build-editor\csharp\Release\Atlantis.Editor\Atlantis.Editor.exe --ui .\examples\csharp\TimedRacing\assets\ui\race_hud.ui.json
+
+# Standalone Studio Animation Editor (Clip / Controller / Debug, no 3D runtime required)
+.\build-editor\csharp\Release\Atlantis.Editor\Atlantis.Editor.exe --anim --anim-tab controller
 ```
 
 <details>
@@ -60,13 +63,14 @@ cmake --build build-editor --config Release
 | `--scene <name>` | Startup scene (`integrated_showcase_demo`, `bistro`, etc.). |
 | `--project <dir>` | Opens a standalone `atlantis.project.json` game project with zero-load PE Gameplay Schema Inspector, broken-reference Issues navigation, glTF reimport, and isolated standalone Playtest (Specs 0210, 0222, 0223). |
 | `--ui [<file.ui.json>]` | Launches the integrated **Studio UI Editor** standalone with automatic `ui_catalog.json` discovery, multi-tab isolation, batch editing, `Timeline`/`Review` drawers, and loopback session hosting (Specs 0241, 0250–0268). |
+| `--anim [<path>] [--anim-tab clip\|controller\|debug]` | Launches the **Studio Animation Editor** standalone without Vulkan (opens a project directory / `.animlib.json` / `.clipmeta.json` / `.animcontroller.json`, or a built-in humanoid showcase rig; Spec 0297). |
 | `--render-path forward\|deferred` | Selects Forward (default) or Windows Deferred lighting on the Editor-owned Runtime. |
 | `--renderdoc` | Attaches RenderDoc from frame 1 (`ENABLE_VULKAN_RENDERDOC_CAPTURE=1`; default `false`, zero overhead). |
 | `--project-assets` / `--allow-scene-save-as` / `--allow-prefab-registration` | Enables Project Assets explorer, writable Save As / New Scene, and static Prefab authoring. |
 | `--saved-scene-checkout <dir>` & `--saved-scene-cmake <exe>` | Enables in-editor `Saved Scenes` build and same-window switching (Spec 0160). |
 | `--catalog <path>` & `--scene-guid <guid>` | Opens an external cooked catalog directly without recompiling (Spec 0194; pair with `--catalog-source` & `--assets-root` to edit/save). |
 | `--asset-build-profile <file>` `[--asset-generation <guid>]` | Points Runtime at a managed asset build profile / generation. |
-| `--smoke` / `--ui-smoke` / `--measure-*` | Headless CTest and latency measurement harnesses. |
+| `--smoke` / `--ui-smoke` / `--anim-smoke` / `--measure-*` | Headless CTest, standalone UI/Animation editor smoke, and latency measurement harnesses. |
 
 **First Scene Edit Walkthrough:** `File → New scene` → open `File → Saved Scenes` → click `Build` & `Open Here` → add a Point Light from Hierarchy `+` → tweak intensity in Inspector → test `Ctrl+Z` / `Ctrl+Y` → press `Ctrl+S` (for imported scenes like Bistro, use `File → Save As…`).
 
@@ -123,15 +127,15 @@ cmake --build build-editor --config Release
   </tr>
 </table>
 
-### Built-In Animation Editor (`Window → Animation Editor`)
+### Built-In Studio Animation Editor (`--anim` / `Window → Animation Editor`)
 
 <table>
   <tr>
     <td width="55%">
-      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/anim_editor_controller.webp" alt="Animation Editor Controller Graph, 1D blend axis, UpperBody bone mask tree, and loopback server" width="500"/>
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/anim_editor_controller.webp" alt="Studio Animation Editor Controller Graph with Bezier arrows, Live Pose PiP, and 3-subtab workbench" width="500"/>
     </td>
     <td width="45%">
-      <code>AnimationEditorWindow</code> provides three strictly separated modes built over Avalonia-free <code>Atlantis.Editor.Model</code>: <strong>Clip</strong> (project <code>.animlib.json</code> / <code>.aanim</code> discovery, live skeleton + FK socket/prop scrubbing, slices, locked multi-track events), <strong>Controller</strong> (state graph with <code>1 Drag = 1 Undo</code>, dirty-draft Save-As guards, 1D blend axis preview, <code>UpperBody</code> bone-mask tree, socket preview, slot tests, and live <code>atlantis.anim.authoring/1</code> loopback), and <strong>Debug / Playtest Observe</strong> (CLI verification report import, local verify, immutable <code>ObservedRevision</code>, 300-tick scrubber, missed-edge condition explanations, and auto-jump navigation).<br/><br/>
+      <code>AnimationEditorWindow</code> (Spec 0297) shares the dark-graphite <code>UiEditorTheme</code> and provides three strictly separated Studio workspaces over Avalonia-free <code>Atlantis.Editor.Model</code>: <strong>Clip</strong> (3D-projected FK skeleton + RGB socket triad/prop viewport, searchable Clip Library, lockable multi-track diamond timeline with <code>1 Drag = 1 Undo</code>, Card Inspector), <strong>Controller</strong> (dot-grid curved Bezier state graph, bottom-left <strong>Live Pose PiP</strong>, live parameters, 3-subtab <code>Inspector / Masks &amp; Slot / Sockets</code> workbench, and <code>atlantis.anim.authoring/1</code> loopback), and <strong>Debug / Playtest Observe</strong> (purple read-only banner, annotated graph, colored tick strip, candidate edge explanations &amp; Pose Audit).<br/><br/>
       👉 See the dedicated <strong><a href="Animation-System">Animation System &amp; Editor Guide</a></strong>.
     </td>
   </tr>

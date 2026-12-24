@@ -1,6 +1,6 @@
 # Animation System & Editor (`Animation V1: A0–A6`)
 
-Atlantis ships a **deterministic, zero-allocation skeletal and rigid animation stack** designed so animators and AI agents operate on the exact same versioned assets, authoring rules, and runtime pose evaluator (**Specs 0271, 0273, 0276, 0277, 0279, 0282, 0285, 0289**; **ADRs 0308, 0310, 0313, 0314, 0316, 0319, 0322**; merged across PRs `#684`, `#687`, `#689`, `#690`, `#692`, `#695`, `#698`, plus 4-batch audit hardening PRs `#701`, `#702`, `#704`, `#706`).
+Atlantis ships a **deterministic, zero-allocation skeletal and rigid animation stack** designed so animators and AI agents operate on the exact same versioned assets, authoring rules, and runtime pose evaluator (**Specs 0271, 0273, 0276, 0277, 0279, 0282, 0285, 0289, 0297**; **ADRs 0308, 0310, 0313, 0314, 0316, 0319, 0322**; merged across PRs `#684`, `#687`, `#689`, `#690`, `#692`, `#695`, `#698`, audit hardening PRs `#701`, `#702`, `#704`, `#706`, and Studio UI redesign PR `#709`).
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/demo_anim_locomotion_layered.webp" alt="Atlantis Animation V1 live Vulkan PBR 3D hero locomotion, 1D blend, UpperBody bone mask Wave, HandSocket sword, and Hit interrupt" width="880"/>
@@ -77,43 +77,48 @@ flowchart LR
 
 ---
 
-## 3. Animation Editor (`AnimationEditorWindow`)
+## 3. Studio Animation Editor (`AnimationEditorWindow` · `Spec 0297`)
 
-Accessible from **`Window → Animation Editor`** inside [Windows Editor](Windows-Editor), `AnimationEditorWindow` shares the slate-obsidian `UiEditorTheme` and keeps `Atlantis.Editor.Model` 100% Avalonia-free.
+Accessible from **`Window → Animation Editor`** inside [Windows Editor](Windows-Editor) or standalone without a 3D Vulkan runtime via **`Atlantis.Editor.exe --anim [<path>] [--anim-tab clip|controller|debug]`**, `AnimationEditorWindow` shares Atlantis's slate-obsidian `UiEditorTheme` across modular Avalonia panels (`AnimViewportControl`, `AnimTimelinePanel`, `AnimControllerGraphCanvas`, `AnimDebugPanel`) while keeping `Atlantis.Editor.Model` 100% Avalonia-free.
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/demo_anim_editor_clip.webp" alt="AnimationEditorWindow Clip tab scrubbing skeleton overlay, root trajectory, slices, and locked footsteps event track" width="460"/><br/>
-      <em><strong>Clip Preview &amp; Event Tracks (Animated · <code>A2</code>):</strong> Isolated absolute-time scrub, 13-joint skeleton &amp; orange root trajectory, slices, <code>Locked</code> <code>footsteps</code> track &amp; live marker highlights</em>
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/anim_editor_clip.webp" alt="Studio Animation Editor Clip workspace with 3D FK rig, RGB socket triad, locked timeline tracks, diamond events, and Card Inspector" width="460"/><br/>
+      <em><strong>Clip Workspace (<code>--anim-tab clip</code>):</strong> 3D-projected FK skeleton + perspective grid + RGB socket triad &amp; prop, multi-track diamond timeline with locked diagonal lanes &amp; Slice bracket, searchable Clip Library &amp; Card Inspector</em>
     </td>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/demo_anim_editor_controller.webp" alt="AnimationEditorWindow Controller tab live state graph, 1D blend axis, UpperBody bone mask tree, Wave slot, Hit interrupt, and Playtest Observe scrubber" width="460"/><br/>
-      <em><strong>Controller Graph, Masks &amp; Playtest Observe (Animated · <code>A3–A6</code>):</strong> State graph, LimeGreen winning transitions, 1D axis weights, <code>UpperBody</code> mask tree, slot test &amp; read-only Playtest scrub</em>
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/anim_editor_controller.webp" alt="Studio Animation Editor Controller workspace with dot-grid Bezier state graph, Live Pose PiP, and 3-subtab workbench" width="460"/><br/>
+      <em><strong>Controller Workspace (<code>--anim-tab controller</code>):</strong> Dot-grid curved Bezier state graph, <code>★</code>/<code>🔒</code>/<code>1D</code> state cards with live sim progress, bottom-left <strong>Live Pose PiP</strong> &amp; <code>Inspector / Masks &amp; Slot / Sockets</code> workbench</em>
     </td>
   </tr>
 </table>
 
-### Three Strictly Separated Editor Modes (`A2`, `A3`, `A6`, `Spec 0289`)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/anim_editor_debug.webp" alt="Studio Animation Editor Debug PlaytestObserve read-only cockpit with annotated state graph, colored tick strip, candidate edge cards, and pose audit" width="880"/>
+</p>
+<p align="center"><em><strong>Debug / <code>PlaytestObserve</code> Cockpit (<code>--anim-tab debug</code>):</strong> Purple read-only observation banner (<code>Observed rN</code> + <code>STALE</code> guard), clickable <strong>Failure Jump Targets</strong>, read-only annotated Bezier graph highlighting failed transitions, interactive colored tick strip &amp; card-based <strong>Evaluated Candidate Edges</strong> + <strong>Pose Audit</strong>.</em></p>
+
+### Three Strictly Separated Editor Modes (`A2`, `A3`, `A6`, `0289`, `0297`)
 
 | Mode | Clock & Evaluator Source | Write & Side-Effect Guarantees |
 |---|---|---|
-| **Clip Scrub (`Clip` Tab)** | Auto-discovers project `.animlib.json`, `.aanim`, and `.clipmeta.json` (plus `Load Library...` & `Project Clips` picker); dispatches `AnimPreviewSampleEnvelope` with `(sessionId, documentRevision, requestSeq)` stale discarding and built-in `.aanim` + FK socket/prop preview (or pluggable runtime `PreviewSampleProvider`), evaluating exact end-frame poses on looping clips. | Zero mutation of gameplay animator clocks, zero gameplay events emitted; preserves `LastGoodDocument` even while a draft contains validation errors. |
-| **Controller Simulate (`Controller` Tab)** | Auto-discovers project `.animcontroller.json` and runs pure-managed `AnimationControllerSimulator` sharing exact runtime state-arbitration, 1D blend, bone-mask, and slot rules. | Parameter sliders/triggers live only inside the preview session; node dragging is layout-only (`1 Drag = 1 Undo`, `ComputeSemanticHash()` invariant); dirty-draft Save-As & cancel guards protect unsaved templates; crash recovery (`RecoverPreviewSession`) rebuilds sessions cleanly. |
-| **Playtest Observe (`Debug` Tab / `PlaytestObserve`)** | Imports CLI `AnimVerificationReport` JSON (`Import Report...`), runs local verification (`Run Local Verify`), or inspects 300-tick `AnimatorTraceRecorder` captures (`atlantis.anim_playtest_diag/1`). | **Strictly read-only** — pins an immutable `ObservedDocument` / `ObservedRevision` (flagging `ObservedSnapshotStale` on concurrent edits), auto-jumps to failing character/state/transition/tick via `JumpToReportTarget`, explains every missed candidate transition (`ConditionFailed`, `ExitTimeNotReached`, `PreemptedByHigherPriority`), and restores pre-playtest selection & camera with untouched draft on exit. |
+| **Clip Scrub (`Clip` Tab · `1`)** | Auto-discovers project `.animlib.json`, `.aanim`, and `.clipmeta.json` (plus `Library…` & searchable `Clip Library`); dispatches `AnimPreviewSampleEnvelope` with `(sessionId, documentRevision, requestSeq)` stale discarding and built-in 3D FK + socket/prop preview (`AnimViewportControl`), evaluating exact end-frame poses on looping clips. | Zero mutation of gameplay animator clocks, zero gameplay events emitted; draggable diamond markers (`1 Drag = 1 Undo`), lockable tracks, inline Event Inspector (`SetEventField`), and `LastGoodDocument` protection even on invalid drafts. |
+| **Controller Simulate (`Controller` Tab · `2`)** | Auto-discovers project `.animcontroller.json` and runs pure-managed `AnimationControllerSimulator` sharing exact runtime state-arbitration, 1D blend, bone-mask, and slot rules, driving both live card progress bars and the bottom-left **Live Pose PiP** (`EvaluateLivePosePreview`). | Parameter sliders/triggers live only inside the preview session; node dragging is layout-only (`1 Drag = 1 Undo`, `ComputeSemanticHash()` invariant); dirty-draft Save-As & cancel guards protect unsaved templates; crash recovery (`RecoverPreviewSession`) rebuilds sessions cleanly. |
+| **Playtest Observe (`Debug` Tab · `3`)** | Imports CLI `AnimVerificationReport` JSON (`Import Report…`), runs local verification (`Run Local Verify`), or inspects 300-tick `AnimatorTraceRecorder` captures (`atlantis.anim_playtest_diag/1`). | **Strictly read-only** — pins an immutable `ObservedDocument` / `ObservedRevision` (flagging `ObservedSnapshotStale` on concurrent edits), auto-jumps to failing character/state/transition/tick via `JumpToReportTarget`, explains every missed candidate transition (`ConditionFailed`, `ExitTimeNotReached`, `PreemptedByHigherPriority`), and restores pre-playtest selection & camera with untouched draft on exit. |
 
 <details>
-<summary><strong>Click to expand: Full-Resolution Static Screenshots of Clip &amp; Controller Tabs</strong></summary>
+<summary><strong>Click to expand: Animated A2–A6 Co-Authoring &amp; Scrubbing Demos</strong></summary>
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/anim_editor_clip.webp" alt="AnimationEditorWindow Clip tab full resolution screenshot" width="460"/><br/>
-      <em>Clip Tab — <code>0.125s | 25.0% | f4 @ 30fps</code> with <code>FootstepL</code> &amp; <code>DustBurstL</code> highlighted</em>
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/demo_anim_editor_clip.webp" alt="Animated Clip tab scrubbing skeleton overlay, root trajectory, slices, and locked footsteps event track" width="460"/><br/>
+      <em>Clip Scrubbing &amp; Locked Track Demo (<code>A2</code>)</em>
     </td>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/anim_editor_controller.webp" alt="AnimationEditorWindow Controller tab full resolution screenshot" width="460"/><br/>
-      <em>Controller Tab — <code>Move</code> active, 1D Axis Preview (<code>w=0.5 / 0.5</code>), <code>UpperBody</code> bone mask &amp; live loopback server</em>
+      <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/demo_anim_editor_controller.webp" alt="Animated Controller tab live state graph, 1D blend axis, UpperBody bone mask tree, Wave slot, Hit interrupt, and Playtest Observe scrubber" width="460"/><br/>
+      <em>Controller Graph, Masks &amp; Playtest Scrub Demo (<code>A3–A6</code>)</em>
     </td>
   </tr>
 </table>
@@ -189,11 +194,15 @@ dotnet .\build\csharp\Release\Atlantis.Animation.Cli\Atlantis.Animation.Cli.dll 
 dotnet .\build\csharp\Release\Atlantis.Animation.Cli\Atlantis.Animation.Cli.dll compare baseline.animcontroller.json candidate.animcontroller.json --script ramp.json
 dotnet .\build\csharp\Release\Atlantis.Animation.Cli\Atlantis.Animation.Cli.dll batch-verify --dir .\anim_src --script ramp.json --out-pkg .\anim_pkg --out-report .\report.json
 
-# 4. Launch Atlantis MCP in Animation co-editing mode (attach to Editor loopback or standalone dir)
+# 4. Launch Standalone Studio Animation Editor (no Vulkan runtime required) or smoke test
+.\build-editor\csharp\Release\Atlantis.Editor\Atlantis.Editor.exe --anim --anim-tab controller
+.\build-editor\csharp\Release\Atlantis.Editor\Atlantis.Editor.exe --anim-smoke
+
+# 5. Launch Atlantis MCP in Animation co-editing mode (attach to Editor loopback or standalone dir)
 dotnet .\build-mcp\csharp\Release\Atlantis.Mcp\Atlantis.Mcp.dll --anim-session .\anim-session.json
 dotnet .\build-mcp\csharp\Release\Atlantis.Mcp\Atlantis.Mcp.dll --anim-dir .\anim_src
 
-# 5. Run full Animation V1 verification suite (C++ CPU/GPU + C ABI + C# + Editor + MCP, Fatal VVL = 0)
+# 6. Run full Animation V1 verification suite (C++ CPU/GPU + C ABI + C# + Editor + MCP, Fatal VVL = 0)
 .\build\tests\asset_system\Release\atlantis_asset_system_tests.exe "[animation]"
 .\build\tests\runtime\Release\atlantis_runtime_tests.exe "[animation]"
 .\build\tests\runtime\Release\atlantis_runtime_gpu_tests.exe "[animation]"
@@ -218,5 +227,6 @@ ctest --test-dir build -C Release --output-on-failure -R "^(runtime_capi|csharp:
 | **V1 Audit B2** | `C01–C03`, `E01–E02` | `#702` (`08106607`) | Fail-closed policy & lock checks on AI `Undo`/`Redo`, narrowing `AnimScope.Intersect`, nested subtree `UndoDependencyBlocked` protection, strict LIFO redo & transition-order preservation, Editor Save-As & dirty-draft cancel guards, and immutable `ObservedDocument`/`ObservedSnapshotStale` in `PlaytestObserve`. |
 | **V1 Audit B3** | `R01–R02`, `N01–N04` | `#704` (`830a4394`) | Non-looping `Blend1D` clamp, short-target crossfade completion, `AnimatorHost` `A → B → C` interrupt snapshots, dynamic-path release & phase handover, late/replaced clip rebinding, bone-name remapping across reordered runtime skeletons, synchronized preview/multi-part socket poses, single owning rig root, multi-hop socket cycle rejection + frame-1 topological sync, and multi-sample rigid pose blending. |
 | **V1 Audit B4** | `0289` (`E03`, `T01`) | `#706` (`78f2ed86`) | Editor project clip/controller discovery, live `.aanim` + FK socket/prop scrubbing (exact end-frame scrub), enabled **`Debug` tab** with report import & auto-jump, **`0`-alloc steady-state** C++ `prepareGpuPalette()` (`partBindingGeneration_` + in-place `scratchMeshCounts_`) & `isCrowdCacheEligible` filtering (`0` unhit crowd bakes on `64 × 13-part`), active `1 / 64×13 / 1K+hero` CPU benchmarks, and real standalone Animation V1 package integration on `RuinsAdventure` (`PlayerVisualEntity` + `Idle`/`Move`/`Jump`/`Land`/`Celebrate` overlay). |
+| **Studio UI** | `0297` | `#709` (`f44c4ea5`) | Dark-graphite Studio visual redesign of `AnimationEditorWindow` reusing `UiEditorTheme`: modular `AnimViewportControl` (3D FK rig, grid, root trajectory, RGB socket triad/prop, orbit/zoom), `AnimTimelinePanel` (lockable striped lanes, draggable diamond events `1 Drag = 1 Undo`), `AnimControllerGraphCanvas` (dot-grid Bezier graph, `★`/`🔒`/`1D` state cards, bottom-left Live Pose PiP), `AnimDebugPanel` (purple read-only `PlaytestObserve` cockpit, colored tick strip, candidate edge cards), 3-subtab Controller workbench, shortcuts, and standalone `--anim` / `--anim-tab` / `--anim-smoke` CLI entry. |
 
 </details>
