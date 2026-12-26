@@ -7,8 +7,9 @@ flowchart LR
     RT["atlantis_runtime<br/>(Vulkan Engine · --listen · --benchmark · --gate)"]
     CLI["atlantis<br/>(3D Remote CLI · --json · repl)"] -- "atlantis.remote/1" --> RT
     Proj["atlantis_project<br/>(create · build · run · test · check · publish)"] --> UiCli["Atlantis.Ui.Cli<br/>(check-project · build-package · benchmark · loopback UI)"]
+    Proj --> AnimCli["Atlantis.Animation.Cli<br/>(validate · compile · package · compare · 4-tier verify · release-check)"]
     UiCli -. "atlantis.ui_authoring/1" .-> Studio["Atlantis.Editor --ui"]
-    AnimCli["Atlantis.Animation.Cli<br/>(validate · compile · package · simulate · compare · batch-verify)"] -. "atlantis.anim.authoring/1" .-> AnimEd["AnimationEditorWindow"]
+    AnimCli -. "atlantis.anim.authoring/1" .-> AnimEd["AnimationEditorWindow"]
 ```
 
 ---
@@ -107,9 +108,9 @@ atlantis repl    # Persistent TCP session (required for playtest, overlays & vie
 
 ## 3. Standalone Project, UI & Animation CLIs (`atlantis_project`, `Atlantis.Ui.Cli` & `Atlantis.Animation.Cli`)
 
-- **`atlantis_project`** (`src/tools/project_cli/`): CMake-free game lifecycle CLI — `create`, `build`, `run`, `test` (`--profile-json`, `--trace-json`, `--fail-on-assertion`), `check [--impact]`, `import-gltf [--reimport]`, and `publish [--target windows|android]` with incremental asset/UI stamp caching.
+- **`atlantis_project`** (`src/tools/project_cli/`): CMake-free game lifecycle CLI — `create`, `build`, `run`, `test` (`--profile-json`, `--trace-json`, `--fail-on-assertion`), `check [--impact]`, `import-gltf [--reimport]`, and `publish [--target windows|android]` with incremental asset/UI/animation stamp caching, sibling `*.anim.gltf` auto-append cooking, `sdk.tools.animTool` package validation, and authoring-binary isolation enforcement (Specs 0305, 0315).
 - **`Atlantis.Ui.Cli`** (`sdk/dotnet/ui_tool/`): Offline UI validation & packaging (`check-project`, `build-package`), headless preview/layout/repair (`preview-diff`, `query-layout`, `validate-repair` with `--file-digest` CAS), paired M10 efficiency/cost benchmarking (`benchmark --repo <dir> [--out <json>]`), and live loopback commits to a running Studio UI Editor. See [UI System](UI-System).
-- **`Atlantis.Animation.Cli`** (`src/csharp/Atlantis.Animation.Cli/`, zero NuGet): Headless animation authoring and CI automation — `describe`, `validate`, `compile`, `package` (`atlantis.anim_package/1`), `simulate`, `compare` (A/B speed-curve diff), `commit`, and clean-room `batch-verify` emitting `atlantis.anim_verification_report/1` jump reports (supports standalone `--dir` and live Editor `--session`). See [Animation System](Animation-System).
+- **`Atlantis.Animation.Cli`** (`src/csharp/Atlantis.Animation.Cli/`, zero NuGet): Headless animation authoring and CI automation — `describe`, `validate`, `compile`, `package` (`atlantis.anim_package/1` + `atlantis.anim_dependencies/1`), `simulate`, `compare` (clip-metadata-aware A/B diff), `commit`, 4-tier `batch-verify` (`--tier logic|replay|asset-pose|isolated`, `--cooked-dir`, `--allow-unmeasured-pose`), and `release-check --isolated-package` emitting version-matched `atlantis.anim_verification_report/1` jump reports (supports standalone `--dir` and live Editor `--session`). See [Animation System](Animation-System).
 
 ---
 

@@ -50,8 +50,9 @@ cmake --build build-editor --config Release
 # Standalone Studio UI Editor (no 3D runtime required)
 .\build-editor\csharp\Release\Atlantis.Editor\Atlantis.Editor.exe --ui .\examples\csharp\TimedRacing\assets\ui\race_hud.ui.json
 
-# Standalone Studio Animation Editor (Clip / Controller / Debug, no 3D runtime required)
-.\build-editor\csharp\Release\Atlantis.Editor\Atlantis.Editor.exe --anim --anim-tab controller
+# Standalone Studio Animation Editor (real project = zero demo fallback; --anim-demo = built-in showcase)
+.\build-editor\csharp\Release\Atlantis.Editor\Atlantis.Editor.exe --anim .\examples\csharp\RuinsAdventure --anim-tab controller
+.\build-editor\csharp\Release\Atlantis.Editor\Atlantis.Editor.exe --anim --anim-demo --anim-tab controller
 ```
 
 <details>
@@ -63,7 +64,7 @@ cmake --build build-editor --config Release
 | `--scene <name>` | Startup scene (`integrated_showcase_demo`, `bistro`, etc.). |
 | `--project <dir>` | Opens a standalone `atlantis.project.json` game project with zero-load PE Gameplay Schema Inspector, broken-reference Issues navigation, glTF reimport, and isolated standalone Playtest (Specs 0210, 0222, 0223). |
 | `--ui [<file.ui.json>]` | Launches the integrated **Studio UI Editor** standalone with automatic `ui_catalog.json` discovery, multi-tab isolation, batch editing, `Timeline`/`Review` drawers, and loopback session hosting (Specs 0241, 0250–0268). |
-| `--anim [<path>] [--anim-tab clip\|controller\|debug]` | Launches the **Studio Animation Editor** standalone without Vulkan (opens a project directory / `.animlib.json` / `.clipmeta.json` / `.animcontroller.json`, or a built-in humanoid showcase rig; Spec 0297). |
+| `--anim [<path>] [--anim-tab clip\|controller\|debug] [--anim-demo]` | Launches the **Studio Animation Editor** standalone without Vulkan; opening a real project/file uses `AnimationProjectIndex` with explicit `AnimPreviewSourceKind` (`RealTrack`/`BindPose`/`None` — zero silent showcase fallback), while `--anim-demo` (or bare `--anim`) loads the built-in showcase rig (Specs 0297, 0300, 0308). |
 | `--render-path forward\|deferred` | Selects Forward (default) or Windows Deferred lighting on the Editor-owned Runtime. |
 | `--renderdoc` | Attaches RenderDoc from frame 1 (`ENABLE_VULKAN_RENDERDOC_CAPTURE=1`; default `false`, zero overhead). |
 | `--project-assets` / `--allow-scene-save-as` / `--allow-prefab-registration` | Enables Project Assets explorer, writable Save As / New Scene, and static Prefab authoring. |
@@ -135,7 +136,7 @@ cmake --build build-editor --config Release
       <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/animation/anim_editor_controller.webp" alt="Studio Animation Editor Controller Graph with Bezier arrows, Live Pose PiP, and 3-subtab workbench" width="500"/>
     </td>
     <td width="45%">
-      <code>AnimationEditorWindow</code> (Spec 0297) shares the dark-graphite <code>UiEditorTheme</code> and provides three strictly separated Studio workspaces over Avalonia-free <code>Atlantis.Editor.Model</code>: <strong>Clip</strong> (3D-projected FK skeleton + RGB socket triad/prop viewport, searchable Clip Library, lockable multi-track diamond timeline with <code>1 Drag = 1 Undo</code>, Card Inspector), <strong>Controller</strong> (dot-grid curved Bezier state graph, bottom-left <strong>Live Pose PiP</strong>, live parameters, 3-subtab <code>Inspector / Masks &amp; Slot / Sockets</code> workbench, and <code>atlantis.anim.authoring/1</code> loopback), and <strong>Debug / Playtest Observe</strong> (purple read-only banner, annotated graph, colored tick strip, candidate edge explanations &amp; Pose Audit).<br/><br/>
+      <code>AnimationEditorWindow</code> (Specs 0297, 0300, 0305, 0308, 0311) shares the dark-graphite <code>UiEditorTheme</code> and provides three strictly separated Studio workspaces over Avalonia-free <code>Atlantis.Editor.Model</code>: <strong>Clip</strong> (<code>AnimationProjectIndex</code> discovery, explicit <code>AnimPreviewSourceKind</code> + <code>--anim-demo</code>, 3D-projected FK skeleton + RGB socket triad/prop viewport, lockable diamond timeline with <code>1 Drag = 1 Undo</code>, distinct <code>Apply</code> vs. atomic <code>Save</code>/<code>Save As</code>), <strong>Controller</strong> (dot-grid Bezier state graph, bottom-left <strong>Live Pose PiP</strong>, full parameter/transition/mask/socket/binding editing, side-by-side <strong>AI Proposal Review</strong> <code>Accept</code>/<code>Reject</code>/<code>Undo AI Tx</code>, and <code>atlantis.anim.authoring/1</code> loopback), and <strong>Debug / Playtest Observe</strong> (purple read-only banner, version-matched report imports, annotated graph, candidate edge cards, Pose Audit &amp; <code>ANIMATION TELEMETRY</code> card).<br/><br/>
       👉 See the dedicated <strong><a href="Animation-System">Animation System &amp; Editor Guide</a></strong>.
     </td>
   </tr>

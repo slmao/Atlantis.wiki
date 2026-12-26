@@ -1,6 +1,6 @@
 # MCP Server (`atlantis-mcp`)
 
-**Atlantis MCP** (`src/mcp/Atlantis.Mcp/`, Specs 0070, 0071, 0244, 0249, 0252, 0254, 0267, 0268, 0277, 0279, 0282, 0285; [ADR-0138](https://github.com/slmao/Atlantis/blob/main/docs/adr/0138-agent-tool-layer-host.md), [ADR-0285](https://github.com/slmao/Atlantis/blob/main/docs/adr/0285-ui-mcp-tool-tier-scoped-auto-commit-and-bounded-repair.md), [ADR-0305](https://github.com/slmao/Atlantis/blob/main/docs/adr/0305-ui-m10-batch-authoring-scoped-context-review-handoff-and-benchmarking.md), [ADR-0314](https://github.com/slmao/Atlantis/blob/main/docs/adr/0314-compiled-animation-controller-package-and-shared-coauthoring-session.md)) is a **.NET 10** Model Context Protocol stdio host that lets AI agents operate **3D Runtime/Authoring sessions** (`atlantis.remote/1`), **UI Authoring sessions** (`--ui-session` / `--ui-dir`), and **Animation Authoring sessions** (`--anim-session` / `--anim-dir`) with zero native code and zero agent-only backdoors.
+**Atlantis MCP** (`src/mcp/Atlantis.Mcp/`, Specs 0070, 0071, 0244, 0249, 0252, 0254, 0267, 0268, 0277, 0279, 0282, 0285, 0300, 0308; [ADR-0138](https://github.com/slmao/Atlantis/blob/main/docs/adr/0138-agent-tool-layer-host.md), [ADR-0285](https://github.com/slmao/Atlantis/blob/main/docs/adr/0285-ui-mcp-tool-tier-scoped-auto-commit-and-bounded-repair.md), [ADR-0305](https://github.com/slmao/Atlantis/blob/main/docs/adr/0305-ui-m10-batch-authoring-scoped-context-review-handoff-and-benchmarking.md), [ADR-0314](https://github.com/slmao/Atlantis/blob/main/docs/adr/0314-compiled-animation-controller-package-and-shared-coauthoring-session.md), [ADR-0342](https://github.com/slmao/Atlantis/blob/main/docs/adr/0342-unified-animation-coauthoring-review-and-preview-source-separation.md)) is a **.NET 10** Model Context Protocol stdio host that lets AI agents operate **3D Runtime/Authoring sessions** (`atlantis.remote/1`), **UI Authoring sessions** (`--ui-session` / `--ui-dir`), and **Animation Authoring sessions** (`--anim-session` / `--anim-dir`) with zero native code and zero agent-only backdoors.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/wiki/slmao/Atlantis/images/ui/demo_ai_mcp_repair.webp" alt="Live AI MCP co-editing, selective undo, lock rejection and 800x600 auto-repair" width="820"/>
@@ -23,7 +23,7 @@ cmake --build build-mcp --config Release
 | **Live UI Co-Editing** | `--ui-session <ui-session.json>` | Attaches to a running **Studio UI Editor** (`Atlantis.Editor --ui`) over loopback `atlantis.ui_authoring/1`; honors Editor session policy & forces `actor=Ai`. |
 | **Standalone UI Dir** | `--ui-dir <dir>` `[--ui-allow-writes]` `[--ui-allow-save]` | Hosts a local `UiAuthoringSession` for the directory. **Defaults to preview-only** (`AllowAiDraftWrites=false, AllowAiDiskSave=false, AllowSharedTemplateWrites=false`); draft writes, disk saves, and shared template edits are independent opt-ins (Specs 0252, 0268). |
 | **Live Animation Co-Editing** | `--anim-session <anim-session.json>` | Attaches to a running **`AnimationEditorWindow`** over loopback `atlantis.anim.authoring/1`; exposes the closed **11-tool `anim.*` tier** with single-writer OCC, locks, narrowing scope & forced `actor=Ai`. |
-| **Standalone Animation Dir** | `--anim-dir <dir>` | Hosts a local `AnimationAuthoringSession` over `.animcontroller.json` and `.animlib.json` files without requiring a desktop Editor or 3D Runtime (Specs 0277–0285). |
+| **Standalone Animation Dir** | `--anim-dir <dir>` | Hosts a local `AnimationAuthoringSession` + `AnimationProjectIndex` over `.animcontroller.json`, `.clipmeta.json`, `.animbinding.json`, `.animoverride.json`, and `.animlib.json` files without requiring a desktop Editor or 3D Runtime (Specs 0277–0308). |
 
 > [!NOTE]
 > `stdout` is strictly reserved for MCP JSON-RPC frames; diagnostics log to `stderr`. `atlantis-mcp` opens no listening socket and exits cleanly when stdin closes or the attached Runtime terminates.
@@ -77,10 +77,10 @@ Exposed when `--anim-session` or `--anim-dir` is active (see **[Animation System
 
 | Tool | Purpose |
 |---|---|
-| `anim.describe` / `anim.read` | Inspect open controllers, revisions, semantic hashes, compatible libraries, locks, and session policy. |
-| `anim.validate` / `anim.preview_diff` | Dry-compile controllers or preview candidate operations with semantic diffs and zero revision mutation. |
-| `anim.simulate` / `anim.compare` / `anim.inspect` | Run fixed-step simulation, deterministic A/B weight/phase/event comparison, or inspect states/masks/sockets/missed-edge condition explanations + Editor jump targets. |
-| `anim.commit` / `anim.undo` / `anim.redo` / `anim.save` | Single-writer OCC atomic commit (`expectedRevision`, idempotent `requestId`, `TargetLocked` guard), policy/lock-enforced forward-revision selective undo & LIFO redo preserving independent human edits and nested subtrees, and explicit atomic disk save. |
+| `anim.describe` / `anim.read` | Inspect open controllers + clip-metadata/binding/override summaries, per-library `(SourceGuid, ClipId)` clip records, bone names, `operationKinds`, locks, and policy/scope; read any `documentKind` (`controller` \| `clip` \| `binding` \| `override`). |
+| `anim.validate` / `anim.preview_diff` | Dry-compile controllers or preview candidate operations across any `documentKind` with semantic diffs and zero revision mutation. |
+| `anim.simulate` / `anim.compare` / `anim.inspect` | Run fixed-step simulation, clip-metadata-aware A/B comparison (`stateFirstEntryDiffs`, duplicate events, optional `stageForReview: true` Studio Review handoff), or inspect states/masks/sockets/missed-edge explanations + Editor jump targets. |
+| `anim.commit` / `anim.undo` / `anim.redo` / `anim.save` | Single-writer OCC atomic commit across any `documentKind` (`expectedRevision`, idempotent `requestId`, `TargetLocked` guard), policy/lock-enforced forward-revision selective undo & LIFO redo preserving independent human edits and nested subtrees, and explicit atomic disk save (`AllowAiDiskSave`). |
 
 ---
 
